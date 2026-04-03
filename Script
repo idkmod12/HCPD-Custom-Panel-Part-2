@@ -1,0 +1,4739 @@
+spawn(function()
+-- Get player and services
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+-- Check if GUI already exists and destroy it to prevent duplicates
+if playerGui:FindFirstChild("SSPanelGui_Part3") then
+	playerGui:FindFirstChild("SSPanelGui_Part3"):Destroy()
+end
+
+task.wait(0.1)
+
+-- Reusable function to create UI elements with corners
+local function createUIElement(className, properties, cornerRadius)
+	local element = Instance.new(className)
+	for prop, value in pairs(properties) do
+		element[prop] = value
+	end
+	if cornerRadius then
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, cornerRadius)
+		c.Parent = element
+	end
+	return element
+end
+
+-- Create ScreenGui
+local screenGui = createUIElement("ScreenGui", {
+	Name = "SSPanelGui_Part3",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = playerGui
+})
+
+-- Create main frame
+local mainFrame = createUIElement("Frame", {
+	Name = "MainFrame",
+	Size = UDim2.new(0, 700, 0, 450),
+	Position = UDim2.new(0.5, -350, 0.5, -225),
+	BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+	BorderSizePixel = 2,
+	BorderColor3 = Color3.fromRGB(255, 255, 255),
+	Active = true,
+	Draggable = true,
+	ClipsDescendants = true,
+	Parent = screenGui
+}, 10)
+
+-- Create animated title label
+local titleLabel = createUIElement("TextLabel", {
+	Name = "Title",
+	Size = UDim2.new(0, 250, 0, 40),
+	Position = UDim2.new(0, 10, 0, 0),
+	BackgroundTransparency = 1,
+	Text = "PART 2 USER'S SS PANEL V5.2",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = mainFrame
+})
+
+-- Animate title color
+coroutine.wrap(function()
+	while titleLabel and titleLabel.Parent do
+		TweenService:Create(titleLabel, TweenInfo.new(2, Enum.EasingStyle.Sine), {TextColor3 = Color3.fromRGB(0, 0, 0)}):Play()
+		wait(2)
+		TweenService:Create(titleLabel, TweenInfo.new(2, Enum.EasingStyle.Sine), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+		wait(2)
+	end
+end)()
+
+-- Create scrolling tab container
+local tabContainer = createUIElement("ScrollingFrame", {
+	Name = "TabContainer",
+	Size = UDim2.new(0, 330, 0, 40),
+	Position = UDim2.new(0, 260, 0, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 805, 0, 35),
+	ScrollingDirection = Enum.ScrollingDirection.X,
+	Parent = mainFrame
+})
+
+-- Create minimize and close buttons
+local minimizeButton = createUIElement("TextButton", {
+	Name = "MinimizeButton",
+	Size = UDim2.new(0, 40, 0, 40),
+	Position = UDim2.new(1, -80, 0, 0),
+	BackgroundColor3 = Color3.fromRGB(180, 180, 180),
+	BorderSizePixel = 0,
+	Text = "-",
+	TextColor3 = Color3.fromRGB(0, 0, 0),
+	TextSize = 28,
+	Font = Enum.Font.GothamBold,
+	Parent = mainFrame
+}, 10)
+
+local closeButton = createUIElement("TextButton", {
+	Name = "CloseButton",
+	Size = UDim2.new(0, 40, 0, 40),
+	Position = UDim2.new(1, -40, 0, 0),
+	BackgroundColor3 = Color3.fromRGB(220, 50, 50),
+	BorderSizePixel = 0,
+	Text = "X",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 24,
+	Font = Enum.Font.GothamBold,
+	Parent = mainFrame
+}, 10)
+
+-- Tab configuration
+local tabs = {
+	{name = "Visual", position = 0},
+	{name = "Players", position = 100},
+	{name = "Skybox", position = 200},
+	{name = "Workspace", position = 300},
+	{name = "Chat", position = 400},
+	{name = "Trolling", position = 500},
+	{name = "Guns", position = 600},
+	{name = "Boss Fight", position = 700}
+}
+
+local tabButtons = {}
+
+-- Create tab buttons
+for _, tabInfo in ipairs(tabs) do
+	local isFirst = tabInfo.position == 0
+	local btn = createUIElement("TextButton", {
+		Name = tabInfo.name .. "Tab",
+		Size = UDim2.new(0, 95, 0, 35),
+		Position = UDim2.new(0, tabInfo.position, 0, 2),
+		BackgroundColor3 = isFirst and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(60, 60, 60),
+		BorderSizePixel = 0,
+		Text = tabInfo.name,
+		TextColor3 = Color3.fromRGB(255, 255, 255),
+		TextSize = 14,
+		Font = Enum.Font.GothamBold,
+		Parent = tabContainer
+	}, 8)
+	tabButtons[tabInfo.name] = btn
+end
+
+-- Create content frame
+local contentFrame = createUIElement("Frame", {
+	Name = "ContentFrame",
+	Size = UDim2.new(1, 0, 1, -40),
+	Position = UDim2.new(0, 0, 0, 40),
+	BackgroundTransparency = 1,
+	Parent = mainFrame
+})
+
+-- Variables
+local currentTab = "Visual"
+local isMinimized = false
+local lightBeams = {}
+local lightBeamConnection = nil
+local lightBeamOrbitConnection = nil
+local isLightBeamOrbiting = false
+local rainbowLightEnabled = false
+local rainbowLimbsEnabled = false
+local rainbowLimbsPlayers = {}
+local rainbowLimbsConnections = {}
+local spinPlayers = {}
+local spinConnections = {}
+local tpSpamPlayers = {}
+local tpSpamConnections = {}
+local textSpamPlayers = {}
+local textSpamConnections = {}
+local playerOrbitPlayers = {}
+local playerOrbitConnections = {}
+local discoSkyConnection = nil
+local rainbowChatConnection = nil
+local killAuraEnabled = false
+local killAuraConnection = nil
+local loopKillPlayers = {}
+local loopKillConnections = {}
+local Lighting = game:GetService("Lighting")
+local TextChatService = game:GetService("TextChatService")
+local bossModeEnabled = false
+local bossOrbitParticles = {}
+local bossOrbitConnection = nil
+local bossClones = {}
+local bossClonesSpawned = false
+local bossCloneConnections = {}
+local originalWalkSpeed = 16
+local UserInputService = game:GetService("UserInputService")
+local spearClickEnabled = false
+local spearClickConnection = nil
+local bombEnabled = false
+local bombConnection = nil
+local bombUnanchorEnabled = false
+local qTpEnabled = false
+local qTpConnection = nil
+
+-- VISUAL TAB CONTENT
+local visualContent = createUIElement("ScrollingFrame", {
+	Name = "VisualContent",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 0, 0, 680),
+	Visible = true,
+	Parent = contentFrame
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 10),
+	BackgroundTransparency = 1,
+	Text = "Light beams",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = visualContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 45),
+	BackgroundTransparency = 1,
+	Text = "Amount of light beams:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = visualContent
+})
+
+local lightBeamAmountTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 75),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "10",
+	PlaceholderText = "Enter amount...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = visualContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 120),
+	BackgroundTransparency = 1,
+	Text = "RGB Values (0-255):",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = visualContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 20, 0, 155),
+	BackgroundTransparency = 1,
+	Text = "R",
+	TextColor3 = Color3.fromRGB(255, 100, 100),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+})
+
+local lightBeamRTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 45, 0, 150),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = visualContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 245, 0, 155),
+	BackgroundTransparency = 1,
+	Text = "G",
+	TextColor3 = Color3.fromRGB(100, 255, 100),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+})
+
+local lightBeamGTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 270, 0, 150),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = visualContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 470, 0, 155),
+	BackgroundTransparency = 1,
+	Text = "B",
+	TextColor3 = Color3.fromRGB(100, 150, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+})
+
+local lightBeamBTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 495, 0, 150),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = visualContent
+}, 8)
+
+local toggleRainbowColorButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 315, 0, 40),
+	Position = UDim2.new(0, 20, 0, 200),
+	BackgroundColor3 = Color3.fromRGB(255, 100, 200),
+	BorderSizePixel = 0,
+	Text = "Toggle Rainbow Color",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+}, 8)
+
+local toggleLightBeamsButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 315, 0, 40),
+	Position = UDim2.new(0, 355, 0, 200),
+	BackgroundColor3 = Color3.fromRGB(100, 200, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle Light Beams",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 250),
+	BackgroundTransparency = 1,
+	Text = "Player to orbit light beams around:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = visualContent
+})
+
+local lightBeamOrbitUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 280),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = visualContent
+}, 8)
+
+local toggleLightBeamOrbitUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 330),
+	BackgroundColor3 = Color3.fromRGB(150, 255, 200),
+	BorderSizePixel = 0,
+	Text = "Toggle Orbit User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+}, 8)
+
+local toggleLightBeamOrbitOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 330),
+	BackgroundColor3 = Color3.fromRGB(255, 150, 200),
+	BorderSizePixel = 0,
+	Text = "Toggle Orbit Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+}, 8)
+
+local toggleLightBeamOrbitAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 330),
+	BackgroundColor3 = Color3.fromRGB(200, 150, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle Orbit All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 390),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = visualContent
+})
+
+-- Text Spammer Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 410),
+	BackgroundTransparency = 1,
+	Text = "Text Spammer",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = visualContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 445),
+	BackgroundTransparency = 1,
+	Text = "Message to spam:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = visualContent
+})
+
+local textSpamMessageTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 475),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter message to spam...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = visualContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 520),
+	BackgroundTransparency = 1,
+	Text = "User to spam text on:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = visualContent
+})
+
+local textSpamUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 550),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = visualContent
+}, 8)
+
+local toggleTextSpamUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 600),
+	BackgroundColor3 = Color3.fromRGB(255, 200, 100),
+	BorderSizePixel = 0,
+	Text = "Toggle Text Spam User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+}, 8)
+
+local toggleTextSpamOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 600),
+	BackgroundColor3 = Color3.fromRGB(200, 100, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle Text Spam Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+}, 8)
+
+local toggleTextSpamAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 600),
+	BackgroundColor3 = Color3.fromRGB(100, 255, 200),
+	BorderSizePixel = 0,
+	Text = "Toggle Text Spam All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = visualContent
+}, 8)
+
+-- PLAYERS TAB CONTENT
+local playersContent = createUIElement("ScrollingFrame", {
+	Name = "PlayersContent",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 0, 0, 1465),
+	Visible = false,
+	Parent = contentFrame
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 10),
+	BackgroundTransparency = 1,
+	Text = "Spin",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 45),
+	BackgroundTransparency = 1,
+	Text = "User to spin:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+local spinUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 75),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 120),
+	BackgroundTransparency = 1,
+	Text = "Spin power (1-100):",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+local spinPowerTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 150),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "50",
+	PlaceholderText = "Enter power 1-100...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+local toggleSpinUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 200),
+	BackgroundColor3 = Color3.fromRGB(255, 150, 100),
+	BorderSizePixel = 0,
+	Text = "Toggle Spin User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleSpinOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 200),
+	BackgroundColor3 = Color3.fromRGB(150, 100, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle Spin Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleSpinAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 200),
+	BackgroundColor3 = Color3.fromRGB(100, 255, 150),
+	BorderSizePixel = 0,
+	Text = "Toggle Spin All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 260),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = playersContent
+})
+
+-- God Mode Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 280),
+	BackgroundTransparency = 1,
+	Text = "God Mode",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 315),
+	BackgroundTransparency = 1,
+	Text = "User to apply god mode:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+local godModeUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 345),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+local toggleGodModeUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 395),
+	BackgroundColor3 = Color3.fromRGB(255, 200, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle God Mode User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleGodModeOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 395),
+	BackgroundColor3 = Color3.fromRGB(200, 150, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle God Mode Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleGodModeAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 395),
+	BackgroundColor3 = Color3.fromRGB(150, 255, 200),
+	BorderSizePixel = 0,
+	Text = "Toggle God Mode All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 455),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = playersContent
+})
+
+-- Blind Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 475),
+	BackgroundTransparency = 1,
+	Text = "Blind",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 510),
+	BackgroundTransparency = 1,
+	Text = "User to blind:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+local blindUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 540),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+local toggleBlindUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 590),
+	BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle Blind User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleBlindOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 590),
+	BackgroundColor3 = Color3.fromRGB(80, 80, 80),
+	BorderSizePixel = 0,
+	Text = "Toggle Blind Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleBlindAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 590),
+	BackgroundColor3 = Color3.fromRGB(20, 20, 20),
+	BorderSizePixel = 0,
+	Text = "Toggle Blind All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 650),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = playersContent
+})
+
+-- Change Limb Colors Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 670),
+	BackgroundTransparency = 1,
+	Text = "Change Limb Colors",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 705),
+	BackgroundTransparency = 1,
+	Text = "RGB Values (0-255):",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 20, 0, 740),
+	BackgroundTransparency = 1,
+	Text = "R",
+	TextColor3 = Color3.fromRGB(255, 100, 100),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+})
+
+local limbRTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 45, 0, 735),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 245, 0, 740),
+	BackgroundTransparency = 1,
+	Text = "G",
+	TextColor3 = Color3.fromRGB(100, 255, 100),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+})
+
+local limbGTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 270, 0, 735),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 470, 0, 740),
+	BackgroundTransparency = 1,
+	Text = "B",
+	TextColor3 = Color3.fromRGB(100, 150, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+})
+
+local limbBTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 495, 0, 735),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 780),
+	BackgroundTransparency = 1,
+	Text = "User to change limb colors:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+local limbColorUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 810),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+local changeLimbColorUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 860),
+	BackgroundColor3 = Color3.fromRGB(255, 150, 200),
+	BorderSizePixel = 0,
+	Text = "Change Limbs User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local changeLimbColorOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 860),
+	BackgroundColor3 = Color3.fromRGB(200, 150, 255),
+	BorderSizePixel = 0,
+	Text = "Change Limbs Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local changeLimbColorAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 860),
+	BackgroundColor3 = Color3.fromRGB(150, 200, 255),
+	BorderSizePixel = 0,
+	Text = "Change Limbs All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleRainbowLimbsButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 910),
+	BackgroundColor3 = Color3.fromRGB(255, 100, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle Rainbow Limbs",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 970),  -- CHANGE THIS FROM 920 TO 970
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = playersContent
+})
+
+-- Player Orbit Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 990),  -- CHANGE THIS FROM 940 TO 990
+	BackgroundTransparency = 1,
+	Text = "Player Orbit",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 1025),  -- CHANGE THIS FROM 975 TO 1025
+	BackgroundTransparency = 1,
+	Text = "Player to orbit:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+local playerOrbitTargetTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 1055),  -- CHANGE THIS FROM 1005 TO 1055
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name to be orbited...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 1100),  -- CHANGE THIS FROM 1050 TO 1100
+	BackgroundTransparency = 1,
+	Text = "Orbiting user:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+local playerOrbitUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 1130),  -- CHANGE THIS FROM 1080 TO 1130
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name to orbit...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+local togglePlayerOrbitUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 1180),  -- CHANGE THIS FROM 1130 TO 1180
+	BackgroundColor3 = Color3.fromRGB(100, 200, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle Orbit User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local togglePlayerOrbitOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 1180),  -- CHANGE THIS FROM 1130 TO 1180
+	BackgroundColor3 = Color3.fromRGB(255, 150, 100),
+	BorderSizePixel = 0,
+	Text = "Toggle Orbit Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local togglePlayerOrbitAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 1180),  -- CHANGE THIS FROM 1130 TO 1180
+	BackgroundColor3 = Color3.fromRGB(200, 100, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle Orbit All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 1240),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = playersContent
+})
+
+-- Force Field Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 1260),
+	BackgroundTransparency = 1,
+	Text = "Force Field",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 1295),
+	BackgroundTransparency = 1,
+	Text = "User to toggle force field:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = playersContent
+})
+
+local ffUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 1325),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = playersContent
+}, 8)
+
+local toggleFFUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 1375),
+	BackgroundColor3 = Color3.fromRGB(100, 200, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle FF User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleFFOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 1375),
+	BackgroundColor3 = Color3.fromRGB(150, 150, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle FF Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+local toggleFFAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 1375),
+	BackgroundColor3 = Color3.fromRGB(200, 150, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle FF All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = playersContent
+}, 8)
+
+-- SKYBOX TAB CONTENT
+local skyboxContent = createUIElement("ScrollingFrame", {
+	Name = "SkyboxContent",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 0, 0, 400),
+	Visible = false,
+	Parent = contentFrame
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 10),
+	BackgroundTransparency = 1,
+	Text = "Skybox Controls",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = skyboxContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 45),
+	BackgroundTransparency = 1,
+	Text = "RGB Values (0-255):",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = skyboxContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 20, 0, 80),
+	BackgroundTransparency = 1,
+	Text = "R",
+	TextColor3 = Color3.fromRGB(255, 100, 100),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = skyboxContent
+})
+
+local skyboxRTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 45, 0, 75),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = skyboxContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 245, 0, 80),
+	BackgroundTransparency = 1,
+	Text = "G",
+	TextColor3 = Color3.fromRGB(100, 255, 100),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = skyboxContent
+})
+
+local skyboxGTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 270, 0, 75),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = skyboxContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(0, 20, 0, 20),
+	Position = UDim2.new(0, 470, 0, 80),
+	BackgroundTransparency = 1,
+	Text = "B",
+	TextColor3 = Color3.fromRGB(100, 150, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = skyboxContent
+})
+
+local skyboxBTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 190, 0, 35),
+	Position = UDim2.new(0, 495, 0, 75),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "255",
+	PlaceholderText = "0-255",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = skyboxContent
+}, 8)
+
+local applyColorButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 315, 0, 40),
+	Position = UDim2.new(0, 20, 0, 125),
+	BackgroundColor3 = Color3.fromRGB(100, 150, 255),
+	BorderSizePixel = 0,
+	Text = "Apply Color",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = skyboxContent
+}, 8)
+
+local revertSkyButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 315, 0, 40),
+	Position = UDim2.new(0, 355, 0, 125),
+	BackgroundColor3 = Color3.fromRGB(255, 100, 100),
+	BorderSizePixel = 0,
+	Text = "Revert Sky",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = skyboxContent
+}, 8)
+
+local discoSkyButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 175),
+	BackgroundColor3 = Color3.fromRGB(255, 150, 200),
+	BorderSizePixel = 0,
+	Text = "Disco Sky",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = skyboxContent
+}, 8)
+
+-- WORKSPACE TAB CONTENT
+local workspaceContent = createUIElement("ScrollingFrame", {
+	Name = "WorkspaceContent",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 0, 0, 300),
+	Visible = false,
+	Parent = contentFrame
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 10),
+	BackgroundTransparency = 1,
+	Text = "Workspace Controls",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = workspaceContent
+})
+
+local deleteTerrainButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 50),
+	BackgroundColor3 = Color3.fromRGB(255, 100, 50),
+	BorderSizePixel = 0,
+	Text = "Delete Terrain",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = workspaceContent
+}, 8)
+
+local deleteWorkspaceButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 100),
+	BackgroundColor3 = Color3.fromRGB(200, 50, 50),
+	BorderSizePixel = 0,
+	Text = "Delete Workspace",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = workspaceContent
+}, 8)
+
+-- CHAT TAB CONTENT
+local chatContent = createUIElement("ScrollingFrame", {
+	Name = "ChatContent",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 0, 0, 300),
+	Visible = false,
+	Parent = contentFrame
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 10),
+	BackgroundTransparency = 1,
+	Text = "Chat Effects",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = chatContent
+})
+
+local toggleRainbowChatButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 315, 0, 40),
+	Position = UDim2.new(0, 20, 0, 50),
+	BackgroundColor3 = Color3.fromRGB(255, 100, 200),
+	BorderSizePixel = 0,
+	Text = "Toggle Rainbow Chat",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = chatContent
+}, 8)
+
+local resetChatButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 315, 0, 40),
+	Position = UDim2.new(0, 355, 0, 50),
+	BackgroundColor3 = Color3.fromRGB(100, 200, 255),
+	BorderSizePixel = 0,
+	Text = "Reset Chat",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = chatContent
+}, 8)
+
+-- TROLLING TAB CONTENT
+local trollingContent = createUIElement("ScrollingFrame", {
+	Name = "TrollingContent",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 0, 0, 630),
+	Visible = false,
+	Parent = contentFrame
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 10),
+	BackgroundTransparency = 1,
+	Text = "Trip",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = trollingContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 45),
+	BackgroundTransparency = 1,
+	Text = "User to trip:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = trollingContent
+})
+
+local tripUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 75),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = trollingContent
+}, 8)
+
+local tripUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 125),
+	BackgroundColor3 = Color3.fromRGB(255, 150, 50),
+	BorderSizePixel = 0,
+	Text = "Trip User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+local tripOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 125),
+	BackgroundColor3 = Color3.fromRGB(200, 100, 200),
+	BorderSizePixel = 0,
+	Text = "Trip Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+local tripAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 125),
+	BackgroundColor3 = Color3.fromRGB(150, 200, 100),
+	BorderSizePixel = 0,
+	Text = "Trip All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+-- GUNS TAB CONTENT
+local personalContent = createUIElement("ScrollingFrame", {
+	Name = "GunsContent",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 0, 0, 800),
+	Visible = false,
+	Parent = contentFrame
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 10),
+	BackgroundTransparency = 1,
+	Text = "Unanchor Gun",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = personalContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 45),
+	BackgroundTransparency = 1,
+	Text = "User to give/remove gun:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = personalContent
+})
+
+local unanchorGunUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 75),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = personalContent
+}, 8)
+
+local toggleUnanchorGunUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 125),
+	BackgroundColor3 = Color3.fromRGB(255, 200, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle Gun User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+local toggleUnanchorGunOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 125),
+	BackgroundColor3 = Color3.fromRGB(200, 150, 100),
+	BorderSizePixel = 0,
+	Text = "Toggle Gun Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+local toggleUnanchorGunAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 125),
+	BackgroundColor3 = Color3.fromRGB(150, 200, 150),
+	BorderSizePixel = 0,
+	Text = "Toggle Gun All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 185),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = personalContent
+})
+
+-- Automatic Gun Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 205),
+	BackgroundTransparency = 1,
+	Text = "Automatic Gun",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = personalContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 240),
+	BackgroundTransparency = 1,
+	Text = "User to give/remove automatic gun:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = personalContent
+})
+
+local automaticGunUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 270),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = personalContent
+}, 8)
+
+local toggleAutomaticGunUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 320),
+	BackgroundColor3 = Color3.fromRGB(255, 180, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle Auto Gun User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+local toggleAutomaticGunOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 320),
+	BackgroundColor3 = Color3.fromRGB(200, 130, 100),
+	BorderSizePixel = 0,
+	Text = "Toggle Auto Gun Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+local toggleAutomaticGunAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 320),
+	BackgroundColor3 = Color3.fromRGB(150, 180, 150),
+	BorderSizePixel = 0,
+	Text = "Toggle Auto Gun All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 380),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = personalContent
+})
+
+-- RPG Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 400),
+	BackgroundTransparency = 1,
+	Text = "RPG",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = personalContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 435),
+	BackgroundTransparency = 1,
+	Text = "User to give/remove RPG:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = personalContent
+})
+
+local rpgUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 465),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = personalContent
+}, 8)
+
+local toggleRPGUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 515),
+	BackgroundColor3 = Color3.fromRGB(220, 180, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle RPG User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+local toggleRPGOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 515),
+	BackgroundColor3 = Color3.fromRGB(180, 130, 100),
+	BorderSizePixel = 0,
+	Text = "Toggle RPG Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+local toggleRPGAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 515),
+	BackgroundColor3 = Color3.fromRGB(130, 160, 130),
+	BorderSizePixel = 0,
+	Text = "Toggle RPG All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 575),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = personalContent
+})
+
+-- Nuclear RPG Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 595),
+	BackgroundTransparency = 1,
+	Text = "Nuclear RPG",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = personalContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 630),
+	BackgroundTransparency = 1,
+	Text = "User to give/remove Nuclear RPG:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = personalContent
+})
+
+local nuclearRPGUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 660),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = personalContent
+}, 8)
+
+local toggleNuclearRPGUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 710),
+	BackgroundColor3 = Color3.fromRGB(100, 220, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle Nuclear RPG User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+local toggleNuclearRPGOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 710),
+	BackgroundColor3 = Color3.fromRGB(80, 200, 80),
+	BorderSizePixel = 0,
+	Text = "Toggle Nuclear RPG Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+local toggleNuclearRPGAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 710),
+	BackgroundColor3 = Color3.fromRGB(60, 180, 60),
+	BorderSizePixel = 0,
+	Text = "Toggle Nuclear RPG All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = personalContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 185),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = trollingContent
+})
+
+-- TP Spam Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 205),
+	BackgroundTransparency = 1,
+	Text = "TP Spam",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = trollingContent
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 240),
+	BackgroundTransparency = 1,
+	Text = "User to TP spam:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = trollingContent
+})
+
+local tpSpamUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 270),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = trollingContent
+}, 8)
+
+local toggleTpSpamUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 20, 0, 320),
+	BackgroundColor3 = Color3.fromRGB(100, 150, 255),
+	BorderSizePixel = 0,
+	Text = "Toggle TP Spam User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+local toggleTpSpamOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 240, 0, 320),
+	BackgroundColor3 = Color3.fromRGB(255, 100, 150),
+	BorderSizePixel = 0,
+	Text = "Toggle TP Spam Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+local toggleTpSpamAllButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 210, 0, 40),
+	Position = UDim2.new(0, 460, 0, 320),
+	BackgroundColor3 = Color3.fromRGB(150, 255, 100),
+	BorderSizePixel = 0,
+	Text = "Toggle TP Spam All",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+-- Separator
+createUIElement("Frame", {
+	Size = UDim2.new(0, 650, 0, 2),
+	Position = UDim2.new(0, 20, 0, 380),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	Parent = trollingContent
+})
+
+-- Killing Section
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 400),
+	BackgroundTransparency = 1,
+	Text = "Killing",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = trollingContent
+})
+
+local toggleKillAuraButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 440),
+	BackgroundColor3 = Color3.fromRGB(255, 50, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle Kill Aura",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 25),
+	Position = UDim2.new(0, 20, 0, 490),
+	BackgroundTransparency = 1,
+	Text = "User to loopkill:",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = trollingContent
+})
+
+local loopKillUserTextBox = createUIElement("TextBox", {
+	Size = UDim2.new(0, 650, 0, 35),
+	Position = UDim2.new(0, 20, 0, 520),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+	BorderSizePixel = 0,
+	Text = "",
+	PlaceholderText = "Enter player name...",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.Gotham,
+	ClearTextOnFocus = false,
+	Parent = trollingContent
+}, 8)
+
+local toggleLoopKillUserButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 315, 0, 40),
+	Position = UDim2.new(0, 20, 0, 570),
+	BackgroundColor3 = Color3.fromRGB(200, 50, 100),
+	BorderSizePixel = 0,
+	Text = "Toggle Loopkill User",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+local toggleLoopKillOthersButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 315, 0, 40),
+	Position = UDim2.new(0, 355, 0, 570),
+	BackgroundColor3 = Color3.fromRGB(150, 50, 150),
+	BorderSizePixel = 0,
+	Text = "Toggle Loopkill Others",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = trollingContent
+}, 8)
+
+-- BOSS FIGHT TAB CONTENT
+local bossFightContent = createUIElement("ScrollingFrame", {
+	Name = "BossFightContent",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(0, 0, 0, 300),
+	Visible = false,
+	Parent = contentFrame
+})
+
+createUIElement("TextLabel", {
+	Size = UDim2.new(1, -40, 0, 30),
+	Position = UDim2.new(0, 20, 0, 10),
+	BackgroundTransparency = 1,
+	Text = "Boss Mode",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 18,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = bossFightContent
+})
+
+local toggleBossModeButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 50),
+	BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle Boss Mode",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = bossFightContent
+}, 8)
+
+local toggleSpearClickButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 100),
+	BackgroundColor3 = Color3.fromRGB(80, 50, 80),
+	BorderSizePixel = 0,
+	Text = "Toggle Spear Click",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = bossFightContent
+}, 8)
+
+local toggleBombButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 150),
+	BackgroundColor3 = Color3.fromRGB(150, 50, 50),
+	BorderSizePixel = 0,
+	Text = "Toggle E to Bomb",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = bossFightContent
+}, 8)
+
+local toggleBombUnanchorButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 200),
+	BackgroundColor3 = Color3.fromRGB(100, 40, 40),
+	BorderSizePixel = 0,
+	Text = "Toggle Bomb Unanchor",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = bossFightContent
+}, 8)
+
+local toggleQTpButton = createUIElement("TextButton", {
+	Size = UDim2.new(0, 650, 0, 40),
+	Position = UDim2.new(0, 20, 0, 250),
+	BackgroundColor3 = Color3.fromRGB(80, 120, 200),
+	BorderSizePixel = 0,
+	Text = "Toggle Q to TP",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Parent = bossFightContent
+}, 8)
+
+-- CORE FUNCTIONS
+
+-- Unanchor Gun Functions
+local function createUnanchorGun()
+	local tool = Instance.new("Tool")
+	tool.Name = "Unanchor Gun"
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool.GripPos = Vector3.new(0, -0.3, -0.7)
+	tool.GripRight = Vector3.new(1, 0, 0)
+	tool.GripUp = Vector3.new(0, 1, 0)
+	tool.GripForward = Vector3.new(0, 0, -1)
+	
+	-- Main body/slide
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.35, 0.5, 1.4)
+	handle.Color = Color3.fromRGB(45, 45, 45)
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Parent = tool
+	
+	-- Barrel
+	local barrel = Instance.new("Part")
+	barrel.Size = Vector3.new(0.25, 0.25, 1)
+	barrel.Color = Color3.fromRGB(30, 30, 30)
+	barrel.Material = Enum.Material.SmoothPlastic
+	barrel.CanCollide = false
+	barrel.Parent = tool
+	
+	local barrelWeld = Instance.new("Weld")
+	barrelWeld.Part0 = handle
+	barrelWeld.Part1 = barrel
+	barrelWeld.C0 = CFrame.new(0, 0.05, -0.9)
+	barrelWeld.Parent = barrel
+	
+	-- Barrel tip (muzzle)
+	local muzzle = Instance.new("Part")
+	muzzle.Size = Vector3.new(0.28, 0.28, 0.15)
+	muzzle.Color = Color3.fromRGB(20, 20, 20)
+	muzzle.Material = Enum.Material.SmoothPlastic
+	muzzle.CanCollide = false
+	muzzle.Parent = tool
+	
+	local muzzleWeld = Instance.new("Weld")
+	muzzleWeld.Part0 = barrel
+	muzzleWeld.Part1 = muzzle
+	muzzleWeld.C0 = CFrame.new(0, 0, -0.55)
+	muzzleWeld.Parent = muzzle
+	
+	-- Grip handle
+	local grip = Instance.new("Part")
+	grip.Size = Vector3.new(0.3, 0.7, 0.45)
+	grip.Color = Color3.fromRGB(60, 40, 25)
+	grip.Material = Enum.Material.Wood
+	grip.CanCollide = false
+	grip.Parent = tool
+	
+	local gripWeld = Instance.new("Weld")
+	gripWeld.Part0 = handle
+	gripWeld.Part1 = grip
+	gripWeld.C0 = CFrame.new(0, -0.45, 0.3) * CFrame.Angles(math.rad(-15), 0, 0)
+	gripWeld.Parent = grip
+	
+	-- Trigger
+	local trigger = Instance.new("Part")
+	trigger.Size = Vector3.new(0.15, 0.25, 0.15)
+	trigger.Color = Color3.fromRGB(30, 30, 30)
+	trigger.Material = Enum.Material.SmoothPlastic
+	trigger.CanCollide = false
+	trigger.Parent = tool
+	
+	local triggerWeld = Instance.new("Weld")
+	triggerWeld.Part0 = handle
+	triggerWeld.Part1 = trigger
+	triggerWeld.C0 = CFrame.new(0, -0.2, 0.1)
+	triggerWeld.Parent = trigger
+	
+	-- Magazine
+	local magazine = Instance.new("Part")
+	magazine.Size = Vector3.new(0.25, 0.6, 0.35)
+	magazine.Color = Color3.fromRGB(40, 40, 40)
+	magazine.Material = Enum.Material.SmoothPlastic
+	magazine.CanCollide = false
+	magazine.Parent = tool
+	
+	local magWeld = Instance.new("Weld")
+	magWeld.Part0 = handle
+	magWeld.Part1 = magazine
+	magWeld.C0 = CFrame.new(0, -0.5, 0.15)
+	magWeld.Parent = magazine
+	
+	-- Rear sight
+	local rearSight = Instance.new("Part")
+	rearSight.Size = Vector3.new(0.25, 0.15, 0.1)
+	rearSight.Color = Color3.fromRGB(35, 35, 35)
+	rearSight.Material = Enum.Material.SmoothPlastic
+	rearSight.CanCollide = false
+	rearSight.Parent = tool
+	
+	local rearSightWeld = Instance.new("Weld")
+	rearSightWeld.Part0 = handle
+	rearSightWeld.Part1 = rearSight
+	rearSightWeld.C0 = CFrame.new(0, 0.3, 0.5)
+	rearSightWeld.Parent = rearSight
+	
+	-- Front sight
+	local frontSight = Instance.new("Part")
+	frontSight.Size = Vector3.new(0.15, 0.15, 0.08)
+	frontSight.Color = Color3.fromRGB(255, 200, 0)
+	frontSight.Material = Enum.Material.Neon
+	frontSight.CanCollide = false
+	frontSight.Parent = tool
+	
+	local frontSightWeld = Instance.new("Weld")
+	frontSightWeld.Part0 = barrel
+	frontSightWeld.Part1 = frontSight
+	frontSightWeld.C0 = CFrame.new(0, 0.15, -0.3)
+	frontSightWeld.Parent = frontSight
+	
+tool.Activated:Connect(function()
+		local toolUser = tool.Parent
+		if not toolUser or not toolUser:IsA("Model") then return end
+		
+		local humanoid = toolUser:FindFirstChild("Humanoid")
+		if not humanoid then return end
+		
+		local toolPlayer = Players:GetPlayerFromCharacter(toolUser)
+		if not toolPlayer then return end
+		
+		local bullet = Instance.new("Part")
+		bullet.Size = Vector3.new(0.15, 0.15, 0.4)
+		bullet.Color = Color3.fromRGB(255, 255, 100)
+		bullet.Material = Enum.Material.Neon
+		bullet.CanCollide = false
+		bullet.Anchored = true
+		bullet.CastShadow = false
+		bullet.Parent = workspace
+		
+		local startPos = barrel.Position
+		local direction
+		
+		-- Only use mouse aiming for the local player (you)
+		if toolPlayer == player then
+			local mousePos = player:GetMouse().Hit.Position
+			direction = (mousePos - startPos).Unit
+		else
+			-- Everyone else shoots straight from barrel
+			direction = barrel.CFrame.LookVector
+		end
+		
+		bullet.CFrame = CFrame.new(startPos, startPos + direction)
+		
+		local speed = 500
+		local maxDistance = 2000
+		local traveled = 0
+		
+		local connection
+		connection = RunService.Heartbeat:Connect(function(dt)
+			if not bullet.Parent then
+				connection:Disconnect()
+				return
+			end
+			
+			local step = speed * dt
+			traveled = traveled + step
+			
+			if traveled >= maxDistance then
+				bullet:Destroy()
+				connection:Disconnect()
+				return
+			end
+			
+			local rayOrigin = bullet.Position
+			local rayDirection = direction * step
+			
+			local raycastParams = RaycastParams.new()
+			raycastParams.FilterDescendantsInstances = {toolUser, tool}
+			raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+			
+			local result = workspace:Raycast(rayOrigin, rayDirection, raycastParams)
+			
+if result then
+				bullet:Destroy()
+				connection:Disconnect()
+				
+				if result.Instance then
+					local hitPart = result.Instance
+					
+					-- Check if we hit a player's character
+					local hitCharacter = hitPart.Parent
+					if hitCharacter and hitCharacter:FindFirstChild("Humanoid") then
+						local humanoid = hitCharacter:FindFirstChild("Humanoid")
+						humanoid.Health = 0
+					end
+					
+					hitPart.Anchored = false
+					
+					task.delay(10, function()
+						if hitPart and hitPart.Parent then
+							hitPart:Destroy()
+						end
+					end)
+				end
+			else
+				bullet.Position = bullet.Position + rayDirection
+			end
+		end)
+	end)
+	
+	return tool
+end
+
+local function toggleUnanchorGun(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local existingGun = targetPlayer.Character:FindFirstChild("Unanchor Gun")
+	if existingGun then
+		existingGun:Destroy()
+	else
+		local gun = createUnanchorGun()
+		gun.Parent = targetPlayer.Character
+	end
+end
+
+local function createAutomaticGun()
+	local tool = Instance.new("Tool")
+	tool.Name = "Automatic Gun"
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool.GripPos = Vector3.new(0, -0.4, -0.9)
+	tool.GripRight = Vector3.new(1, 0, 0)
+	tool.GripUp = Vector3.new(0, 1, 0)
+	tool.GripForward = Vector3.new(0, 0, -1)
+	
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.4, 0.6, 2)
+	handle.Color = Color3.fromRGB(40, 40, 40)
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Parent = tool
+	
+	local barrel = Instance.new("Part")
+	barrel.Size = Vector3.new(0.3, 0.3, 1.5)
+	barrel.Color = Color3.fromRGB(25, 25, 25)
+	barrel.Material = Enum.Material.SmoothPlastic
+	barrel.CanCollide = false
+	barrel.Parent = tool
+	
+	local barrelWeld = Instance.new("Weld")
+	barrelWeld.Part0 = handle
+	barrelWeld.Part1 = barrel
+	barrelWeld.C0 = CFrame.new(0, 0.1, -1.2)
+	barrelWeld.Parent = barrel
+	
+	local stock = Instance.new("Part")
+	stock.Size = Vector3.new(0.35, 0.3, 0.8)
+	stock.Color = Color3.fromRGB(60, 40, 25)
+	stock.Material = Enum.Material.Wood
+	stock.CanCollide = false
+	stock.Parent = tool
+	
+	local stockWeld = Instance.new("Weld")
+	stockWeld.Part0 = handle
+	stockWeld.Part1 = stock
+	stockWeld.C0 = CFrame.new(0, -0.1, 1.2)
+	stockWeld.Parent = stock
+	
+	local magazine = Instance.new("Part")
+	magazine.Size = Vector3.new(0.3, 0.8, 0.4)
+	magazine.Color = Color3.fromRGB(35, 35, 35)
+	magazine.Material = Enum.Material.SmoothPlastic
+	magazine.CanCollide = false
+	magazine.Parent = tool
+	
+	local magWeld = Instance.new("Weld")
+	magWeld.Part0 = handle
+	magWeld.Part1 = magazine
+	magWeld.C0 = CFrame.new(0, -0.6, -0.2)
+	magWeld.Parent = magazine
+	
+	local grip = Instance.new("Part")
+	grip.Size = Vector3.new(0.25, 0.5, 0.3)
+	grip.Color = Color3.fromRGB(60, 40, 25)
+	grip.Material = Enum.Material.Wood
+	grip.CanCollide = false
+	grip.Parent = tool
+	
+	local gripWeld = Instance.new("Weld")
+	gripWeld.Part0 = handle
+	gripWeld.Part1 = grip
+	gripWeld.C0 = CFrame.new(0, -0.4, 0.5)
+	gripWeld.Parent = grip
+	
+	local lastShot = 0
+	local isHoldingFire = false
+	
+	tool.Activated:Connect(function()
+		isHoldingFire = true
+		
+		while isHoldingFire and tool.Parent and tool.Parent:FindFirstChild("Humanoid") do
+			local toolUser = tool.Parent
+			if not toolUser or not toolUser:IsA("Model") then break end
+			
+			local humanoid = toolUser:FindFirstChild("Humanoid")
+			if not humanoid then break end
+			
+			local toolPlayer = Players:GetPlayerFromCharacter(toolUser)
+			if not toolPlayer then break end
+			
+			if tick() - lastShot < 0.1 then
+				wait(0.1 - (tick() - lastShot))
+			end
+			lastShot = tick()
+			
+			local bullet = Instance.new("Part")
+			bullet.Size = Vector3.new(0.15, 0.15, 0.4)
+			bullet.Color = Color3.fromRGB(255, 255, 100)
+			bullet.Material = Enum.Material.Neon
+			bullet.CanCollide = false
+			bullet.Anchored = true
+			bullet.CastShadow = false
+			bullet.Parent = workspace
+			
+			local startPos = barrel.Position
+			local direction
+			
+			if toolPlayer == player then
+				local mousePos = player:GetMouse().Hit.Position
+				direction = (mousePos - startPos).Unit
+			else
+				direction = barrel.CFrame.LookVector
+			end
+			
+			bullet.CFrame = CFrame.new(startPos, startPos + direction)
+			
+			local speed = 500
+			local maxDistance = 2000
+			local traveled = 0
+			
+			local connection
+			connection = RunService.Heartbeat:Connect(function(dt)
+				if not bullet.Parent then
+					connection:Disconnect()
+					return
+				end
+				
+				local step = speed * dt
+				traveled = traveled + step
+				
+				if traveled >= maxDistance then
+					bullet:Destroy()
+					connection:Disconnect()
+					return
+				end
+				
+				local rayOrigin = bullet.Position
+				local rayDirection = direction * step
+				
+				local raycastParams = RaycastParams.new()
+				raycastParams.FilterDescendantsInstances = {toolUser, tool}
+				raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+				
+				local result = workspace:Raycast(rayOrigin, rayDirection, raycastParams)
+				
+				if result then
+					bullet:Destroy()
+					connection:Disconnect()
+					
+					if result.Instance then
+						local hitPart = result.Instance
+						local hitCharacter = hitPart.Parent
+						if hitCharacter and hitCharacter:FindFirstChild("Humanoid") then
+							hitCharacter:FindFirstChild("Humanoid").Health = 0
+						end
+						
+						hitPart.Anchored = false
+						task.delay(10, function()
+							if hitPart and hitPart.Parent then
+								hitPart:Destroy()
+							end
+						end)
+					end
+				else
+					bullet.Position = bullet.Position + rayDirection
+				end
+			end)
+			
+			wait(0.05)
+		end
+	end)
+	
+	tool.Deactivated:Connect(function()
+		isHoldingFire = false
+	end)
+	
+	return tool
+end
+
+local function createRPG()
+	local tool = Instance.new("Tool")
+	tool.Name = "RPG"
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool.GripPos = Vector3.new(0, -0.5, -1.5)
+	tool.GripRight = Vector3.new(1, 0, 0)
+	tool.GripUp = Vector3.new(0, 1, 0)
+	tool.GripForward = Vector3.new(0, 0, -1)
+	
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.6, 0.6, 3)
+	handle.Color = Color3.fromRGB(50, 50, 50)
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Parent = tool
+	
+	local barrel = Instance.new("Part")
+	barrel.Size = Vector3.new(0.5, 0.5, 2.5)
+	barrel.Color = Color3.fromRGB(40, 60, 40)
+	barrel.Material = Enum.Material.SmoothPlastic
+	barrel.CanCollide = false
+	barrel.Parent = tool
+	
+	local tubeWeld = Instance.new("Weld")
+	tubeWeld.Part0 = handle
+	tubeWeld.Part1 = barrel
+	tubeWeld.C0 = CFrame.new(0, 0, -0.5)
+	tubeWeld.Parent = barrel
+	
+	local grip = Instance.new("Part")
+	grip.Size = Vector3.new(0.3, 0.6, 0.4)
+	grip.Color = Color3.fromRGB(60, 40, 25)
+	grip.Material = Enum.Material.Wood
+	grip.CanCollide = false
+	grip.Parent = tool
+	
+	local gripWeld = Instance.new("Weld")
+	gripWeld.Part0 = handle
+	gripWeld.Part1 = grip
+	gripWeld.C0 = CFrame.new(0, -0.5, 0.8)
+	gripWeld.Parent = grip
+	
+	local sight = Instance.new("Part")
+	sight.Size = Vector3.new(0.2, 0.3, 0.2)
+	sight.Color = Color3.fromRGB(30, 30, 30)
+	sight.Material = Enum.Material.SmoothPlastic
+	sight.CanCollide = false
+	sight.Parent = tool
+	
+	local sightWeld = Instance.new("Weld")
+	sightWeld.Part0 = handle
+	sightWeld.Part1 = sight
+	sightWeld.C0 = CFrame.new(0, 0.4, 0)
+	sightWeld.Parent = sight
+	
+	tool.Activated:Connect(function()
+		local toolUser = tool.Parent
+		if not toolUser or not toolUser:IsA("Model") then return end
+		
+		local humanoid = toolUser:FindFirstChild("Humanoid")
+		if not humanoid then return end
+		
+		local toolPlayer = Players:GetPlayerFromCharacter(toolUser)
+		if not toolPlayer then return end
+		
+		local bullet = Instance.new("Part")
+		bullet.Size = Vector3.new(0.5, 0.5, 1.2)
+		bullet.Color = Color3.fromRGB(20, 20, 20)
+		bullet.Material = Enum.Material.SmoothPlastic
+		bullet.CanCollide = false
+		bullet.Anchored = true
+		bullet.CastShadow = false
+		bullet.Parent = workspace
+		
+		local startPos = barrel.Position
+		local direction
+		
+		if toolPlayer == player then
+			local mousePos = player:GetMouse().Hit.Position
+			direction = (mousePos - startPos).Unit
+		else
+			direction = barrel.CFrame.LookVector
+		end
+		
+		bullet.CFrame = CFrame.new(startPos, startPos + direction)
+		
+		local speed = 500
+		local maxDistance = 2000
+		local traveled = 0
+		
+		local connection
+		connection = RunService.Heartbeat:Connect(function(dt)
+			if not bullet.Parent then
+				connection:Disconnect()
+				return
+			end
+			
+			local step = speed * dt
+			traveled = traveled + step
+			
+			if traveled >= maxDistance then
+				bullet:Destroy()
+				connection:Disconnect()
+				return
+			end
+			
+			local rayOrigin = bullet.Position
+			local rayDirection = direction * step
+			
+			local raycastParams = RaycastParams.new()
+			raycastParams.FilterDescendantsInstances = {toolUser, tool}
+			raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+			
+			local result = workspace:Raycast(rayOrigin, rayDirection, raycastParams)
+			
+			if result then
+				bullet:Destroy()
+				connection:Disconnect()
+				
+				if result.Instance then
+					local hitPart = result.Instance
+					local hitPos = result.Position
+					
+					local explosion = Instance.new("Explosion")
+					explosion.Position = hitPos
+					explosion.BlastRadius = 10
+					explosion.BlastPressure = 0
+					explosion.Parent = workspace
+					
+					for _, nearbyPart in pairs(workspace:GetPartBoundsInRadius(hitPos, 10)) do
+						if nearbyPart ~= hitPart and not Players:GetPlayerFromCharacter(nearbyPart.Parent) then
+							nearbyPart.Anchored = false
+							task.delay(10, function()
+								if nearbyPart and nearbyPart.Parent then
+									nearbyPart:Destroy()
+								end
+							end)
+						end
+					end
+					
+					local hitCharacter = hitPart.Parent
+					if hitCharacter and hitCharacter:FindFirstChild("Humanoid") then
+						hitCharacter:FindFirstChild("Humanoid").Health = 0
+					end
+				end
+			else
+				bullet.Position = bullet.Position + rayDirection
+			end
+		end)
+	end)
+	
+	return tool
+end
+
+local function toggleAutomaticGun(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local existingGun = targetPlayer.Character:FindFirstChild("Automatic Gun")
+	if existingGun then
+		existingGun:Destroy()
+	else
+		local gun = createAutomaticGun()
+		gun.Parent = targetPlayer.Character
+	end
+end
+
+local function toggleRPG(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local existingRPG = targetPlayer.Character:FindFirstChild("RPG")
+	if existingRPG then
+		existingRPG:Destroy()
+	else
+		local rpg = createRPG()
+		rpg.Parent = targetPlayer.Character
+	end
+end
+
+local function createNuclearRPG()
+	local tool = Instance.new("Tool")
+	tool.Name = "Nuclear RPG"
+	tool.RequiresHandle = true
+	tool.CanBeDropped = false
+	tool.GripPos = Vector3.new(0, -0.5, -1.5)
+	tool.GripRight = Vector3.new(1, 0, 0)
+	tool.GripUp = Vector3.new(0, 1, 0)
+	tool.GripForward = Vector3.new(0, 0, -1)
+	
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.6, 0.6, 3)
+	handle.Color = Color3.fromRGB(50, 50, 50)
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Parent = tool
+	
+	local barrel = Instance.new("Part")
+	barrel.Size = Vector3.new(0.5, 0.5, 2.5)
+	barrel.Color = Color3.fromRGB(40, 100, 40)
+	barrel.Material = Enum.Material.SmoothPlastic
+	barrel.CanCollide = false
+	barrel.Parent = tool
+	
+	local tubeWeld = Instance.new("Weld")
+	tubeWeld.Part0 = handle
+	tubeWeld.Part1 = barrel
+	tubeWeld.C0 = CFrame.new(0, 0, -0.5)
+	tubeWeld.Parent = barrel
+	
+	local grip = Instance.new("Part")
+	grip.Size = Vector3.new(0.3, 0.6, 0.4)
+	grip.Color = Color3.fromRGB(60, 40, 25)
+	grip.Material = Enum.Material.Wood
+	grip.CanCollide = false
+	grip.Parent = tool
+	
+	local gripWeld = Instance.new("Weld")
+	gripWeld.Part0 = handle
+	gripWeld.Part1 = grip
+	gripWeld.C0 = CFrame.new(0, -0.5, 0.8)
+	gripWeld.Parent = grip
+	
+	local sight = Instance.new("Part")
+	sight.Size = Vector3.new(0.2, 0.3, 0.2)
+	sight.Color = Color3.fromRGB(30, 30, 30)
+	sight.Material = Enum.Material.SmoothPlastic
+	sight.CanCollide = false
+	sight.Parent = tool
+	
+	local sightWeld = Instance.new("Weld")
+	sightWeld.Part0 = handle
+	sightWeld.Part1 = sight
+	sightWeld.C0 = CFrame.new(0, 0.4, 0)
+	sightWeld.Parent = sight
+	
+	tool.Activated:Connect(function()
+		local toolUser = tool.Parent
+		if not toolUser or not toolUser:IsA("Model") then return end
+		
+		local humanoid = toolUser:FindFirstChild("Humanoid")
+		if not humanoid then return end
+		
+		local toolPlayer = Players:GetPlayerFromCharacter(toolUser)
+		if not toolPlayer then return end
+		
+		local bullet = Instance.new("Part")
+		bullet.Size = Vector3.new(0.5, 0.5, 1.2)
+		bullet.Color = Color3.fromRGB(50, 255, 50)
+		bullet.Material = Enum.Material.Neon
+		bullet.CanCollide = false
+		bullet.Anchored = true
+		bullet.CastShadow = false
+		bullet.Parent = workspace
+		
+		local startPos = barrel.Position
+		local direction
+		
+		if toolPlayer == player then
+			local mousePos = player:GetMouse().Hit.Position
+			direction = (mousePos - startPos).Unit
+		else
+			direction = barrel.CFrame.LookVector
+		end
+		
+		bullet.CFrame = CFrame.new(startPos, startPos + direction)
+		
+		local speed = 500
+		local maxDistance = 2000
+		local traveled = 0
+		
+		local connection
+		connection = RunService.Heartbeat:Connect(function(dt)
+			if not bullet.Parent then
+				connection:Disconnect()
+				return
+			end
+			
+			local step = speed * dt
+			traveled = traveled + step
+			
+			if traveled >= maxDistance then
+				bullet:Destroy()
+				connection:Disconnect()
+				return
+			end
+			
+			local rayOrigin = bullet.Position
+			local rayDirection = direction * step
+			
+			local raycastParams = RaycastParams.new()
+			raycastParams.FilterDescendantsInstances = {toolUser, tool}
+			raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+			
+			local result = workspace:Raycast(rayOrigin, rayDirection, raycastParams)
+			
+			if result then
+				bullet:Destroy()
+				connection:Disconnect()
+				
+				if result.Instance then
+					local hitPos = result.Position
+					
+					local explosion = Instance.new("Explosion")
+					explosion.Position = hitPos
+					explosion.BlastRadius = 30
+					explosion.BlastPressure = 0
+					explosion.Parent = workspace
+					
+					for _, nearbyPart in pairs(workspace:GetPartBoundsInRadius(hitPos, 50)) do
+						if nearbyPart ~= result.Instance and not Players:GetPlayerFromCharacter(nearbyPart.Parent) then
+							nearbyPart.Anchored = false
+							task.delay(10, function()
+								if nearbyPart and nearbyPart.Parent then
+									nearbyPart:Destroy()
+								end
+							end)
+						end
+					end
+					
+					for _, nearbyPlayer in pairs(Players:GetPlayers()) do
+						if nearbyPlayer ~= player and nearbyPlayer.Character then
+							local nearbyHrp = nearbyPlayer.Character:FindFirstChild("HumanoidRootPart")
+							local nearbyHumanoid = nearbyPlayer.Character:FindFirstChild("Humanoid")
+							if nearbyHrp and nearbyHumanoid then
+								local distance = (nearbyHrp.Position - hitPos).Magnitude
+								if distance <= 50 then
+									nearbyHumanoid.Health = 0
+								end
+							end
+						end
+					end
+				end
+			else
+				bullet.Position = bullet.Position + rayDirection
+			end
+		end)
+	end)
+	
+	return tool
+end
+
+local function toggleNuclearRPG(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local existingRPG = targetPlayer.Character:FindFirstChild("Nuclear RPG")
+	if existingRPG then
+		existingRPG:Destroy()
+	else
+		local rpg = createNuclearRPG()
+		rpg.Parent = targetPlayer.Character
+	end
+end
+
+-- Function to find player by name
+local function findPlayer(name)
+	name = name:lower()
+	for _, p in pairs(Players:GetPlayers()) do
+		if p.Name:lower():find(name) or p.DisplayName:lower():find(name) then
+			return p
+		end
+	end
+	return nil
+end
+
+-- Function to get light beam RGB values
+local function getLightBeamRGBValues()
+	local r = math.clamp(tonumber(lightBeamRTextBox.Text) or 255, 0, 255)
+	local g = math.clamp(tonumber(lightBeamGTextBox.Text) or 255, 0, 255)
+	local b = math.clamp(tonumber(lightBeamBTextBox.Text) or 255, 0, 255)
+	return Color3.fromRGB(r, g, b)
+end
+
+-- Function to get average player position
+local function getAveragePlayerPosition()
+	local totalPos = Vector3.new(0, 0, 0)
+	local playerCount = 0
+	
+	for _, p in pairs(Players:GetPlayers()) do
+		if p.Character then
+			local hrp = p.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				totalPos = totalPos + hrp.Position
+				playerCount = playerCount + 1
+			end
+		end
+	end
+	
+	if playerCount > 0 then
+		return totalPos / playerCount
+	else
+		return Vector3.new(0, 50, 0)
+	end
+end
+
+-- Function to create light beam
+local function createLightBeam(position, color)
+	local beam = Instance.new("Part")
+	beam.Size = Vector3.new(2, 200, 2)
+	beam.Material = Enum.Material.Neon
+	beam.Color = color
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CastShadow = false
+	beam.Transparency = 0.3
+	beam.Name = "LightBeam_" .. tick()
+	beam.Position = position + Vector3.new(0, 100, 0)
+	beam.Parent = workspace
+	
+	return beam
+end
+
+-- Function to toggle light beam orbit
+local function toggleLightBeamOrbit(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local hrp = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	
+	if isLightBeamOrbiting then
+		if lightBeamOrbitConnection then
+			lightBeamOrbitConnection:Disconnect()
+			lightBeamOrbitConnection = nil
+		end
+		isLightBeamOrbiting = false
+	else
+		isLightBeamOrbiting = true
+		
+		lightBeamOrbitConnection = RunService.Heartbeat:Connect(function()
+			if not targetPlayer or not targetPlayer.Character or #lightBeams == 0 then
+				if lightBeamOrbitConnection then
+					lightBeamOrbitConnection:Disconnect()
+					lightBeamOrbitConnection = nil
+				end
+				isLightBeamOrbiting = false
+				return
+			end
+			
+			local tHrp = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if not tHrp then return end
+			
+			local centerPos = tHrp.Position
+			local beamCount = #lightBeams
+			
+			for i, beam in pairs(lightBeams) do
+				if beam and beam.Parent then
+					local angle = (i / beamCount) * math.pi * 2 + tick() * 2
+					local radius = 15
+					local x = math.cos(angle) * radius
+					local z = math.sin(angle) * radius
+					
+					beam.Position = Vector3.new(centerPos.X + x, centerPos.Y + 100, centerPos.Z + z)
+				end
+			end
+		end)
+	end
+end
+
+local function toggleLightBeamOrbitMultiple(players)
+	if #lightBeams == 0 then return end
+	
+	if isLightBeamOrbiting then
+		if lightBeamOrbitConnection then
+			lightBeamOrbitConnection:Disconnect()
+			lightBeamOrbitConnection = nil
+		end
+		isLightBeamOrbiting = false
+	else
+		isLightBeamOrbiting = true
+		
+		lightBeamOrbitConnection = RunService.Heartbeat:Connect(function()
+			if #lightBeams == 0 or #players == 0 then
+				if lightBeamOrbitConnection then
+					lightBeamOrbitConnection:Disconnect()
+					lightBeamOrbitConnection = nil
+				end
+				isLightBeamOrbiting = false
+				return
+			end
+			
+			local validPlayers = {}
+			for _, p in pairs(players) do
+				if p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+					table.insert(validPlayers, p)
+				end
+			end
+			
+			if #validPlayers == 0 then return end
+			
+			local beamsPerPlayer = math.ceil(#lightBeams / #validPlayers)
+			
+			for playerIndex, targetPlayer in pairs(validPlayers) do
+				local tHrp = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+				if tHrp then
+					local centerPos = tHrp.Position
+					local startBeam = (playerIndex - 1) * beamsPerPlayer + 1
+					local endBeam = math.min(playerIndex * beamsPerPlayer, #lightBeams)
+					local beamCount = endBeam - startBeam + 1
+					
+					for i = startBeam, endBeam do
+						local beam = lightBeams[i]
+						if beam and beam.Parent then
+							local localIndex = i - startBeam + 1
+							local angle = (localIndex / beamCount) * math.pi * 2 + tick() * 2
+							local radius = 15
+							local x = math.cos(angle) * radius
+							local z = math.sin(angle) * radius
+							
+							beam.Position = Vector3.new(centerPos.X + x, centerPos.Y + 100, centerPos.Z + z)
+						end
+					end
+				end
+			end
+		end)
+	end
+end
+
+-- Function to toggle light beams
+local function toggleLightBeams()
+	if #lightBeams > 0 then
+		for _, beam in pairs(lightBeams) do
+			if beam and beam.Parent then
+				beam:Destroy()
+			end
+		end
+		lightBeams = {}
+		
+		if lightBeamConnection then
+			lightBeamConnection:Disconnect()
+			lightBeamConnection = nil
+		end
+	else
+		local amount = math.clamp(tonumber(lightBeamAmountTextBox.Text) or 10, 1, 100)
+		local centerPos = getAveragePlayerPosition()
+		local color = getLightBeamRGBValues()
+		
+		for i = 1, amount do
+			local angle = (i / amount) * math.pi * 2
+			local distance = math.random(20, 100)
+			local xOffset = math.cos(angle) * distance
+			local zOffset = math.sin(angle) * distance
+			
+			local beamPos = Vector3.new(
+				centerPos.X + xOffset,
+				centerPos.Y,
+				centerPos.Z + zOffset
+			)
+			
+			local beam = createLightBeam(beamPos, color)
+			table.insert(lightBeams, beam)
+		end
+		
+		if rainbowLightEnabled then
+			lightBeamConnection = RunService.RenderStepped:Connect(function()
+				local hue = (tick() * 0.5) % 1
+				local rainbowColor = Color3.fromHSV(hue, 1, 1)
+				for _, beam in pairs(lightBeams) do
+					if beam and beam.Parent then
+						beam.Color = rainbowColor
+					end
+				end
+			end)
+		end
+	end
+end
+
+-- Function to toggle rainbow color
+local function toggleRainbowColor()
+	rainbowLightEnabled = not rainbowLightEnabled
+	
+	if #lightBeams > 0 then
+		if rainbowLightEnabled then
+			if lightBeamConnection then
+				lightBeamConnection:Disconnect()
+			end
+			lightBeamConnection = RunService.RenderStepped:Connect(function()
+				local hue = (tick() * 0.5) % 1
+				local rainbowColor = Color3.fromHSV(hue, 1, 1)
+				for _, beam in pairs(lightBeams) do
+					if beam and beam.Parent then
+						beam.Color = rainbowColor
+					end
+				end
+			end)
+		else
+			if lightBeamConnection then
+				lightBeamConnection:Disconnect()
+				lightBeamConnection = nil
+			end
+			local color = getLightBeamRGBValues()
+			for _, beam in pairs(lightBeams) do
+				if beam and beam.Parent then
+					beam.Color = color
+				end
+			end
+		end
+	end
+end
+
+-- Workspace functions
+local function deleteTerrain()
+	local terrain = workspace:FindFirstChild("Terrain")
+	if terrain then
+		pcall(function()
+			terrain:Clear()
+		end)
+	end
+end
+
+local function deleteWorkspace()
+	for _, child in pairs(workspace:GetChildren()) do
+		if child ~= workspace.Terrain and child ~= workspace.Camera and not Players:GetPlayerFromCharacter(child) then
+			if child:IsA("BasePart") or child:IsA("Model") or child:IsA("Part") or child:IsA("Folder") then
+				pcall(function()
+					child:Destroy()
+				end)
+			end
+		end
+	end
+end
+
+-- Chat functions
+local function toggleRainbowChat()
+	if rainbowChatConnection then
+		rainbowChatConnection:Disconnect()
+		rainbowChatConnection = nil
+	else
+		local step = 0
+		rainbowChatConnection = RunService.RenderStepped:Connect(function()
+			step = step + 0.02
+			local r = math.floor(math.sin(step) * 127 + 128)
+			local g = math.floor(math.sin(step + 2) * 127 + 128)
+			local b = math.floor(math.sin(step + 4) * 127 + 128)
+			pcall(function()
+				local chatConfig = TextChatService.ChatWindowConfiguration
+				chatConfig.BackgroundColor3 = Color3.fromRGB(r, g, b)
+				chatConfig.TextColor3 = Color3.fromRGB(r, g, b)
+				chatConfig.BackgroundTransparency = 0
+			end)
+		end)
+	end
+end
+
+local function resetChat()
+	if rainbowChatConnection then
+		rainbowChatConnection:Disconnect()
+		rainbowChatConnection = nil
+	end
+	
+	pcall(function()
+		local chatConfig = TextChatService.ChatWindowConfiguration
+		chatConfig.BackgroundColor3 = Color3.fromRGB(25, 27, 29)
+		chatConfig.TextColor3 = Color3.fromRGB(255, 255, 255)
+		chatConfig.BackgroundTransparency = 0.3
+	end)
+end
+
+-- Skybox functions
+local function applySkyboxColor()
+	local r = math.clamp(tonumber(skyboxRTextBox.Text) or 255, 0, 255)
+	local g = math.clamp(tonumber(skyboxGTextBox.Text) or 255, 0, 255)
+	local b = math.clamp(tonumber(skyboxBTextBox.Text) or 255, 0, 255)
+	
+	Lighting:SetMinutesAfterMidnight(720)
+	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky", Lighting)
+	sky.SkyboxBk = ""
+	sky.SkyboxDn = ""
+	sky.SkyboxFt = ""
+	sky.SkyboxLf = ""
+	sky.SkyboxRt = ""
+	sky.SkyboxUp = ""
+	local cc = Lighting:FindFirstChild("ColorCorrection") or Instance.new("ColorCorrectionEffect", Lighting)
+	cc.TintColor = Color3.fromRGB(r, g, b)
+end
+
+local function revertSky()
+	if discoSkyConnection then
+		discoSkyConnection:Disconnect()
+		discoSkyConnection = nil
+	end
+	
+	local cc = Lighting:FindFirstChild("ColorCorrection")
+	if cc then cc:Destroy() end
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if sky then sky:Destroy() end
+	Lighting:SetMinutesAfterMidnight(720)
+end
+
+local function discoSky()
+	if discoSkyConnection then
+		discoSkyConnection:Disconnect()
+	end
+	
+	local cc = Lighting:FindFirstChild("ColorCorrection") or Instance.new("ColorCorrectionEffect", Lighting)
+	cc.Name = "ColorCorrection"
+	
+	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky", Lighting)
+	sky.SkyboxBk = ""
+	sky.SkyboxDn = ""
+	sky.SkyboxFt = ""
+	sky.SkyboxLf = ""
+	sky.SkyboxRt = ""
+	sky.SkyboxUp = ""
+	
+	local step = 0
+	discoSkyConnection = RunService.RenderStepped:Connect(function()
+		step = step + 0.02
+		local r = math.floor(math.sin(step) * 127 + 128)
+		local g = math.floor(math.sin(step + 2) * 127 + 128)
+		local b = math.floor(math.sin(step + 4) * 127 + 128)
+		cc.TintColor = Color3.fromRGB(r, g, b)
+	end)
+end
+
+-- Force Field function
+local function toggleForceField(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local existingFF = targetPlayer.Character:FindFirstChild("ForceField")
+	if existingFF then
+		existingFF:Destroy()
+	else
+		local ff = Instance.new("ForceField")
+		ff.Parent = targetPlayer.Character
+	end
+end
+
+-- God mode function
+local function toggleGodMode(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local humanoid = targetPlayer.Character:FindFirstChild("Humanoid")
+	if not humanoid then return end
+	
+	if humanoid.MaxHealth == 9999999 then
+		humanoid.MaxHealth = 100
+		humanoid.Health = 100
+	else
+		humanoid.MaxHealth = 9999999
+		humanoid.Health = 9999999
+	end
+end
+
+-- Limb color function
+local function changeLimbColors(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	if rainbowLimbsEnabled then
+		local key = targetPlayer.UserId
+		
+		if not rainbowLimbsPlayers[key] then
+			rainbowLimbsPlayers[key] = true
+			
+			local connection = RunService.RenderStepped:Connect(function()
+				if not targetPlayer or not targetPlayer.Character then
+					if rainbowLimbsConnections[key] then
+						rainbowLimbsConnections[key]:Disconnect()
+						rainbowLimbsConnections[key] = nil
+					end
+					rainbowLimbsPlayers[key] = nil
+					return
+				end
+				
+				local hue = (tick() * 0.5) % 1
+				local rainbowColor = Color3.fromHSV(hue, 1, 1)
+				
+				for _, part in pairs(targetPlayer.Character:GetChildren()) do
+					if part:IsA("BasePart") then
+						if part.Name == "Head" or part.Name == "Torso" or part.Name == "Left Arm" or part.Name == "Right Arm" or 
+						   part.Name == "Left Leg" or part.Name == "Right Leg" or part.Name == "UpperTorso" or part.Name == "LowerTorso" or
+						   part.Name == "LeftUpperArm" or part.Name == "LeftLowerArm" or part.Name == "LeftHand" or
+						   part.Name == "RightUpperArm" or part.Name == "RightLowerArm" or part.Name == "RightHand" or
+						   part.Name == "LeftUpperLeg" or part.Name == "LeftLowerLeg" or part.Name == "LeftFoot" or
+						   part.Name == "RightUpperLeg" or part.Name == "RightLowerLeg" or part.Name == "RightFoot" then
+							part.Color = rainbowColor
+						end
+					end
+				end
+			end)
+			
+			rainbowLimbsConnections[key] = connection
+		end
+	else
+		local r = math.clamp(tonumber(limbRTextBox.Text) or 255, 0, 255)
+		local g = math.clamp(tonumber(limbGTextBox.Text) or 255, 0, 255)
+		local b = math.clamp(tonumber(limbBTextBox.Text) or 255, 0, 255)
+		local color = Color3.fromRGB(r, g, b)
+		
+		for _, part in pairs(targetPlayer.Character:GetChildren()) do
+			if part:IsA("BasePart") then
+				if part.Name == "Head" or part.Name == "Torso" or part.Name == "Left Arm" or part.Name == "Right Arm" or 
+				   part.Name == "Left Leg" or part.Name == "Right Leg" or part.Name == "UpperTorso" or part.Name == "LowerTorso" or
+				   part.Name == "LeftUpperArm" or part.Name == "LeftLowerArm" or part.Name == "LeftHand" or
+				   part.Name == "RightUpperArm" or part.Name == "RightLowerArm" or part.Name == "RightHand" or
+				   part.Name == "LeftUpperLeg" or part.Name == "LeftLowerLeg" or part.Name == "LeftFoot" or
+				   part.Name == "RightUpperLeg" or part.Name == "RightLowerLeg" or part.Name == "RightFoot" then
+					part.Color = color
+				end
+			end
+		end
+	end
+end
+
+-- Blind function
+local function toggleBlind(targetPlayer)
+	if not targetPlayer or not targetPlayer:FindFirstChild("PlayerGui") then return end
+	
+	local playerGui = targetPlayer.PlayerGui
+	local existingBlind = playerGui:FindFirstChild("BlindingScreen")
+	
+	if existingBlind then
+		existingBlind:Destroy()
+	else
+		local blindGui = Instance.new("ScreenGui")
+		blindGui.Name = "BlindingScreen"
+		blindGui.Parent = playerGui
+		blindGui.ResetOnSpawn = false
+		blindGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		
+		local blindFrame = Instance.new("Frame")
+		blindFrame.Size = UDim2.new(1, 0, 1, 0)
+		blindFrame.Position = UDim2.new(0, 0, 0, 0)
+		blindFrame.BackgroundColor3 = Color3.new(0, 0, 0)
+		blindFrame.BorderSizePixel = 0
+		blindFrame.Parent = blindGui
+		blindFrame.ZIndex = 10000
+	end
+end
+
+-- Trip function
+local function tripPlayer(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local humanoid = targetPlayer.Character:FindFirstChild("Humanoid")
+	if humanoid then
+		humanoid.Sit = true
+	end
+end
+
+-- Text Spam function
+local function toggleTextSpam(targetPlayer)
+	if not targetPlayer or not targetPlayer:FindFirstChild("PlayerGui") then return end
+	
+	local key = targetPlayer.UserId
+	
+	if textSpamPlayers[key] then
+		if textSpamConnections[key] then
+			textSpamConnections[key]:Disconnect()
+			textSpamConnections[key] = nil
+		end
+		
+		local playerGui = targetPlayer.PlayerGui
+		for _, child in pairs(playerGui:GetChildren()) do
+			if child.Name:match("TextSpamGui_") then
+				child:Destroy()
+			end
+		end
+		
+		textSpamPlayers[key] = nil
+	else
+		local message = textSpamMessageTextBox.Text
+		if message == "" then
+			message = "SPAM"
+		end
+		
+		textSpamPlayers[key] = true
+		
+		local connection = RunService.Heartbeat:Connect(function()
+			if not targetPlayer or not targetPlayer:FindFirstChild("PlayerGui") then
+				if textSpamConnections[key] then
+					textSpamConnections[key]:Disconnect()
+					textSpamConnections[key] = nil
+				end
+				textSpamPlayers[key] = nil
+				return
+			end
+			
+			local playerGui = targetPlayer.PlayerGui
+			
+			for i = 1, 10 do
+				local spamGui = Instance.new("ScreenGui")
+				spamGui.Name = "TextSpamGui_" .. tick() .. "_" .. i
+				spamGui.ResetOnSpawn = false
+				spamGui.Parent = playerGui
+				
+				local spamLabel = Instance.new("TextLabel")
+				spamLabel.Size = UDim2.new(0, 300, 0, 50)
+				spamLabel.Position = UDim2.new(math.random(0, 70) / 100, 0, math.random(0, 90) / 100, 0)
+				spamLabel.BackgroundColor3 = Color3.fromRGB(math.random(0, 255), math.random(0, 255), math.random(0, 255))
+				spamLabel.BackgroundTransparency = 0.3
+				spamLabel.Text = message
+				spamLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+				spamLabel.TextSize = math.random(14, 30)
+				spamLabel.Font = Enum.Font.GothamBold
+				spamLabel.TextStrokeTransparency = 0.5
+				spamLabel.Parent = spamGui
+				
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = UDim.new(0, 8)
+				corner.Parent = spamLabel
+			end
+			
+			wait(0.5)
+		end)
+		
+		textSpamConnections[key] = connection
+	end
+end
+
+-- TP Spam function
+local function toggleTpSpam(targetPlayer)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local hrp = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	
+	local key = targetPlayer.UserId
+	
+	if tpSpamPlayers[key] then
+		if tpSpamConnections[key] then
+			tpSpamConnections[key]:Disconnect()
+			tpSpamConnections[key] = nil
+		end
+		tpSpamPlayers[key] = nil
+	else
+		tpSpamPlayers[key] = true
+		
+		local connection = RunService.Heartbeat:Connect(function()
+			if not targetPlayer or not targetPlayer.Character or not hrp.Parent then
+				if tpSpamConnections[key] then
+					tpSpamConnections[key]:Disconnect()
+					tpSpamConnections[key] = nil
+				end
+				tpSpamPlayers[key] = nil
+				return
+			end
+			
+			local currentPos = hrp.Position
+			local randomX = currentPos.X + math.random(-2, 2)
+			local randomZ = currentPos.Z + math.random(-2, 2)
+			
+			hrp.CFrame = CFrame.new(randomX, currentPos.Y, randomZ)
+			wait(0.01)
+		end)
+		
+		tpSpamConnections[key] = connection
+	end
+end
+
+-- Player Orbit function
+local function togglePlayerOrbit(targetPlayer, orbitingPlayer, angleOffset)
+	if not targetPlayer or not targetPlayer.Character then return end
+	if not orbitingPlayer or not orbitingPlayer.Character then return end
+	
+	local targetHrp = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+	local orbitingHrp = orbitingPlayer.Character:FindFirstChild("HumanoidRootPart")
+	
+	if not targetHrp or not orbitingHrp then return end
+	
+	local key = orbitingPlayer.UserId .. "_" .. targetPlayer.UserId
+	
+	if playerOrbitPlayers[key] then
+		if playerOrbitConnections[key] then
+			playerOrbitConnections[key]:Disconnect()
+			playerOrbitConnections[key] = nil
+		end
+		playerOrbitPlayers[key] = nil
+	else
+		playerOrbitPlayers[key] = {angle = angleOffset or 0, angleOffset = angleOffset or 0}
+		
+		local connection = RunService.Heartbeat:Connect(function(dt)
+			if not targetPlayer or not targetPlayer.Character or not orbitingPlayer or not orbitingPlayer.Character then
+				if playerOrbitConnections[key] then
+					playerOrbitConnections[key]:Disconnect()
+					playerOrbitConnections[key] = nil
+				end
+				playerOrbitPlayers[key] = nil
+				return
+			end
+			
+			local tHrp = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+			local oHrp = orbitingPlayer.Character:FindFirstChild("HumanoidRootPart")
+			
+			if not tHrp or not oHrp then return end
+			
+			local data = playerOrbitPlayers[key]
+			if not data then return end
+			
+			data.angle = data.angle + dt * 2
+			
+			local radius = 8
+			local x = math.cos(data.angle) * radius
+			local z = math.sin(data.angle) * radius
+			
+			oHrp.CFrame = CFrame.new(tHrp.Position + Vector3.new(x, math.sin(tick() * 2 + data.angleOffset) * 2, z))
+		end)
+		
+		playerOrbitConnections[key] = connection
+	end
+end
+
+-- Kill Aura function
+local function toggleKillAura()
+	if killAuraEnabled then
+		if killAuraConnection then
+			killAuraConnection:Disconnect()
+			killAuraConnection = nil
+		end
+		killAuraEnabled = false
+	else
+		killAuraEnabled = true
+		
+		killAuraConnection = RunService.Heartbeat:Connect(function()
+			if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then return end
+			
+			local myHrp = player.Character.HumanoidRootPart
+			
+			for _, otherPlayer in pairs(Players:GetPlayers()) do
+				if otherPlayer ~= player and otherPlayer.Character then
+					local otherHrp = otherPlayer.Character:FindFirstChild("HumanoidRootPart")
+					local otherHumanoid = otherPlayer.Character:FindFirstChild("Humanoid")
+					
+					if otherHrp and otherHumanoid then
+						local distance = (myHrp.Position - otherHrp.Position).Magnitude
+						
+						if distance <= 10 then
+							otherHumanoid.Health = 0
+						end
+					end
+				end
+			end
+		end)
+	end
+end
+
+-- Loopkill function
+local function toggleLoopKill(targetPlayer)
+	if not targetPlayer then return end
+	
+	local key = targetPlayer.UserId
+	
+	if loopKillPlayers[key] then
+		if loopKillConnections[key] then
+			loopKillConnections[key]:Disconnect()
+			loopKillConnections[key] = nil
+		end
+		loopKillPlayers[key] = nil
+	else
+		loopKillPlayers[key] = true
+		
+		local connection = RunService.Heartbeat:Connect(function()
+			if not targetPlayer or not Players:FindFirstChild(targetPlayer.Name) then
+				if loopKillConnections[key] then
+					loopKillConnections[key]:Disconnect()
+					loopKillConnections[key] = nil
+				end
+				loopKillPlayers[key] = nil
+				return
+			end
+			
+			if targetPlayer.Character then
+				local humanoid = targetPlayer.Character:FindFirstChild("Humanoid")
+				if humanoid and humanoid.Health > 0 then
+					humanoid.Health = 0
+				end
+			end
+			
+			wait(0.1)
+		end)
+		
+		loopKillConnections[key] = connection
+	end
+end
+
+-- Boss Mode Functions
+local function createKnife()
+	local knife = Instance.new("Model")
+	knife.Name = "Knife"
+	
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.3, 1, 0.3)
+	handle.Color = Color3.fromRGB(40, 40, 40)
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Parent = knife
+	
+	local blade = Instance.new("Part")
+	blade.Name = "Blade"
+	blade.Size = Vector3.new(0.1, 1.5, 0.5)
+	blade.Color = Color3.fromRGB(200, 200, 200)
+	blade.Material = Enum.Material.Metal
+	blade.CanCollide = false
+	blade.Parent = knife
+	
+	local weld = Instance.new("Weld")
+	weld.Part0 = handle
+	weld.Part1 = blade
+	weld.C0 = CFrame.new(0, 1, 0)
+	weld.Parent = blade
+	
+	return knife, handle
+end
+
+local function createBossClone()
+	if not player.Character then return nil end
+	
+	local clone = player.Character:Clone()
+	clone.Name = player.Name .. "_Clone"
+	
+	for _, part in pairs(clone:GetDescendants()) do
+		if part:IsA("Script") or part:IsA("LocalScript") then
+			part:Destroy()
+		end
+	end
+	
+	local humanoid = clone:FindFirstChild("Humanoid")
+	if humanoid then
+		humanoid.DisplayName = "USERBOT"
+		humanoid.WalkSpeed = 50
+	end
+	
+	local knife, knifeHandle = createKnife()
+	knife.Parent = clone
+	
+	local rightHand = clone:FindFirstChild("Right Arm") or clone:FindFirstChild("RightHand")
+	if rightHand and knifeHandle then
+		local weld = Instance.new("Weld")
+		weld.Part0 = rightHand
+		weld.Part1 = knifeHandle
+		weld.C0 = CFrame.new(0, -1, 0) * CFrame.Angles(math.rad(90), 0, 0)
+		weld.Parent = knifeHandle
+	end
+	
+	return clone
+end
+
+local function findNearestPlayer(fromPosition, excludePlayer)
+	local nearestPlayer = nil
+	local shortestDistance = 50
+	
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= excludePlayer and otherPlayer.Character then
+			local hrp = otherPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				local distance = (hrp.Position - fromPosition).Magnitude
+				if distance < shortestDistance then
+					shortestDistance = distance
+					nearestPlayer = otherPlayer
+				end
+			end
+		end
+	end
+	
+	return nearestPlayer
+end
+
+local function toggleBossMode()
+	if bossModeEnabled then
+		bossModeEnabled = false
+		
+		if bossOrbitConnection then
+			bossOrbitConnection:Disconnect()
+			bossOrbitConnection = nil
+		end
+		
+		for _, particle in pairs(bossOrbitParticles) do
+			if particle and particle.Parent then
+				particle:Destroy()
+			end
+		end
+		bossOrbitParticles = {}
+		
+		for _, clone in pairs(bossClones) do
+			if clone and clone.Parent then
+				clone:Destroy()
+			end
+		end
+		bossClones = {}
+		bossClonesSpawned = false
+		
+		for _, connection in pairs(bossCloneConnections) do
+			if connection then
+				connection:Disconnect()
+			end
+		end
+		bossCloneConnections = {}
+		
+		if player.Character then
+			local humanoid = player.Character:FindFirstChild("Humanoid")
+			if humanoid then
+				humanoid.WalkSpeed = originalWalkSpeed
+			end
+		end
+	else
+		bossModeEnabled = true
+		
+		if player.Character then
+			local humanoid = player.Character:FindFirstChild("Humanoid")
+			if humanoid then
+				originalWalkSpeed = humanoid.WalkSpeed
+				humanoid.WalkSpeed = 50
+			end
+		end
+		
+		for i = 1, 30 do
+			local particle = Instance.new("Part")
+			particle.Size = Vector3.new(1, 1, 1)
+			particle.Color = Color3.fromRGB(50, 50, 50)
+			particle.Material = Enum.Material.Neon
+			particle.Transparency = 0
+			particle.CanCollide = false
+			particle.Anchored = true
+			particle.CastShadow = false
+			particle.Parent = workspace
+			
+			table.insert(bossOrbitParticles, particle)
+		end
+		
+		bossOrbitConnection = RunService.Heartbeat:Connect(function()
+			if not bossModeEnabled or not player.Character then return end
+			
+			local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+			if not hrp then return end
+			
+			local centerPos = hrp.Position
+			
+			for i, particle in pairs(bossOrbitParticles) do
+				if particle and particle.Parent then
+					local phi = math.acos(-1 + (2 * i - 1) / #bossOrbitParticles)
+					local theta = math.sqrt(#bossOrbitParticles * math.pi) * phi + tick() * 2
+					
+					local radius = 8
+					local x = radius * math.sin(phi) * math.cos(theta)
+					local y = radius * math.sin(phi) * math.sin(theta)
+					local z = radius * math.cos(phi)
+					
+					particle.Position = Vector3.new(centerPos.X + x, centerPos.Y + y, centerPos.Z + z)
+					
+					local hue = (tick() * 0.5 + i * 0.1) % 1
+					particle.Color = Color3.fromHSV(hue, 1, 1)
+				end
+			end
+		end)
+	end
+end
+
+local function createSpear(position)
+	local spearModel = Instance.new("Model")
+	spearModel.Name = "Spear"
+	
+	local shaft = Instance.new("Part")
+	shaft.Name = "Shaft"
+	shaft.Size = Vector3.new(1, 20, 1)
+	shaft.Color = Color3.fromRGB(255, 0, 0)
+	shaft.Material = Enum.Material.Neon
+	shaft.Transparency = 0
+	shaft.CanCollide = false
+	shaft.Anchored = true
+	shaft.CastShadow = false
+	shaft.Parent = spearModel
+	
+	local blade1 = Instance.new("WedgePart")
+	blade1.Name = "Blade1"
+	blade1.Size = Vector3.new(0.5, 4, 3)
+	blade1.Color = Color3.fromRGB(255, 0, 0)
+	blade1.Material = Enum.Material.Neon
+	blade1.Transparency = 0
+	blade1.CanCollide = false
+	blade1.Anchored = true
+	blade1.CastShadow = false
+	blade1.Parent = spearModel
+	
+	local blade2 = Instance.new("WedgePart")
+	blade2.Name = "Blade2"
+	blade2.Size = Vector3.new(0.5, 4, 3)
+	blade2.Color = Color3.fromRGB(255, 0, 0)
+	blade2.Material = Enum.Material.Neon
+	blade2.Transparency = 0
+	blade2.CanCollide = false
+	blade2.Anchored = true
+	blade2.CastShadow = false
+	blade2.Parent = spearModel
+	
+	spearModel.Parent = workspace
+	
+	local startPos = position - Vector3.new(0, 25, 0)
+	shaft.Position = startPos
+	blade1.Position = startPos + Vector3.new(0, 12, 0)
+	blade1.Orientation = Vector3.new(0, 90, 0)
+	blade2.Position = startPos + Vector3.new(0, 12, 0)
+	blade2.Orientation = Vector3.new(0, 90, 0)
+	
+	local targetPos = position
+	local shaftTween = TweenService:Create(shaft, TweenInfo.new(0.25), {Position = targetPos})
+	local blade1Tween = TweenService:Create(blade1, TweenInfo.new(0.25), {Position = targetPos + Vector3.new(0, 12, 0)})
+	local blade2Tween = TweenService:Create(blade2, TweenInfo.new(0.25), {Position = targetPos + Vector3.new(0, 12, 0)})
+	
+	shaftTween:Play()
+	blade1Tween:Play()
+	blade2Tween:Play()
+	
+	local rainbowConnection = RunService.RenderStepped:Connect(function()
+		if not spearModel or not spearModel.Parent then return end
+		local hue = (tick() * 0.5) % 1
+		local rainbowColor = Color3.fromHSV(hue, 1, 1)
+		shaft.Color = rainbowColor
+		blade1.Color = rainbowColor
+		blade2.Color = rainbowColor
+	end)
+	
+	local touchConnection1, touchConnection2, touchConnection3
+	touchConnection1 = shaft.Touched:Connect(function(hit)
+		if hit.Parent then
+			local hitPlayer = Players:GetPlayerFromCharacter(hit.Parent)
+			if hitPlayer and hitPlayer ~= player then
+				local humanoid = hit.Parent:FindFirstChild("Humanoid")
+				if humanoid then
+					humanoid.Health = 0
+				end
+			end
+		end
+	end)
+	
+	touchConnection2 = blade1.Touched:Connect(function(hit)
+		if hit.Parent then
+			local hitPlayer = Players:GetPlayerFromCharacter(hit.Parent)
+			if hitPlayer and hitPlayer ~= player then
+				local humanoid = hit.Parent:FindFirstChild("Humanoid")
+				if humanoid then
+					humanoid.Health = 0
+				end
+			end
+		end
+	end)
+	
+	touchConnection3 = blade2.Touched:Connect(function(hit)
+		if hit.Parent then
+			local hitPlayer = Players:GetPlayerFromCharacter(hit.Parent)
+			if hitPlayer and hitPlayer ~= player then
+				local humanoid = hit.Parent:FindFirstChild("Humanoid")
+				if humanoid then
+					humanoid.Health = 0
+				end
+			end
+		end
+	end)
+	
+	task.delay(0.25, function()
+		task.wait(0.5)
+		
+		local sinkShaftTween = TweenService:Create(shaft, TweenInfo.new(0.25), {Position = position - Vector3.new(0, 25, 0)})
+		local sinkBlade1Tween = TweenService:Create(blade1, TweenInfo.new(0.25), {Position = position - Vector3.new(0, 13, 0)})
+		local sinkBlade2Tween = TweenService:Create(blade2, TweenInfo.new(0.25), {Position = position - Vector3.new(0, 13, 0)})
+		
+		sinkShaftTween:Play()
+		sinkBlade1Tween:Play()
+		sinkBlade2Tween:Play()
+		
+		task.wait(0.25)
+		if rainbowConnection then rainbowConnection:Disconnect() end
+		if touchConnection1 then touchConnection1:Disconnect() end
+		if touchConnection2 then touchConnection2:Disconnect() end
+		if touchConnection3 then touchConnection3:Disconnect() end
+		if spearModel and spearModel.Parent then
+			spearModel:Destroy()
+		end
+	end)
+end
+
+local function toggleSpearClick()
+	if spearClickEnabled then
+		spearClickEnabled = false
+		
+		if spearClickConnection then
+			spearClickConnection:Disconnect()
+			spearClickConnection = nil
+		end
+	else
+		spearClickEnabled = true
+		
+		spearClickConnection = player:GetMouse().Button1Down:Connect(function()
+			if not spearClickEnabled or not player.Character then return end
+			
+			local mouse = player:GetMouse()
+			local startPos = player.Character.Head.Position
+			local direction = (mouse.Hit.Position - startPos).Unit
+			
+			local raycastParams = RaycastParams.new()
+			raycastParams.FilterDescendantsInstances = {player.Character}
+			raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+			
+			local result = workspace:Raycast(startPos, direction * 2000, raycastParams)
+			
+			if result then
+				createSpear(result.Position)
+			end
+		end)
+	end
+end
+
+local function createBomb(position)
+	local bombModel = Instance.new("Model")
+	bombModel.Name = "Bomb"
+	
+	local spawnPos = position + Vector3.new(0, 5, 0)
+	
+	local body = Instance.new("Part")
+	body.Name = "Body"
+	body.Size = Vector3.new(3, 3, 3)
+	body.Shape = Enum.PartType.Ball
+	body.Color = Color3.fromRGB(255, 150, 150)
+	body.Material = Enum.Material.Neon
+	body.Transparency = 0
+	body.CanCollide = true
+	body.Anchored = false
+	body.CastShadow = false
+	body.Position = spawnPos
+	body.Parent = bombModel
+	
+	local fuse = Instance.new("Part")
+	fuse.Name = "Fuse"
+	fuse.Size = Vector3.new(0.3, 1.5, 0.3)
+	fuse.Color = Color3.fromRGB(100, 100, 100)
+	fuse.Material = Enum.Material.SmoothPlastic
+	fuse.Transparency = 0
+	fuse.CanCollide = true
+	fuse.Anchored = false
+	fuse.CastShadow = false
+	fuse.Parent = bombModel
+	
+	local fuseWeld = Instance.new("WeldConstraint")
+	fuseWeld.Part0 = body
+	fuseWeld.Part1 = fuse
+	fuseWeld.Parent = fuse
+	
+	fuse.Position = spawnPos + Vector3.new(0, 2.25, 0)
+	
+	bombModel.Parent = workspace
+	
+	local startTime = tick()
+	local duration = 1
+	
+	local colorConnection = RunService.RenderStepped:Connect(function()
+		if not bombModel or not bombModel.Parent then return end
+		
+		local elapsed = tick() - startTime
+		local progress = math.min(elapsed / duration, 1)
+		
+		local r = 255
+		local g = math.floor(150 - (150 * progress))
+		local b = math.floor(150 - (150 * progress))
+		
+		body.Color = Color3.fromRGB(r, g, b)
+		
+		if progress >= 1 then
+			if colorConnection then
+				colorConnection:Disconnect()
+			end
+			
+			local explosionPos = body.Position
+			
+			local explosion = Instance.new("Explosion")
+			explosion.Position = explosionPos
+			explosion.BlastRadius = 30
+			explosion.BlastPressure = 0
+			explosion.Parent = workspace
+			
+			for _, nearbyPlayer in pairs(Players:GetPlayers()) do
+				if nearbyPlayer ~= player and nearbyPlayer.Character then
+					local nearbyHrp = nearbyPlayer.Character:FindFirstChild("HumanoidRootPart")
+					local nearbyHumanoid = nearbyPlayer.Character:FindFirstChild("Humanoid")
+					if nearbyHrp and nearbyHumanoid then
+						local distance = (nearbyHrp.Position - explosionPos).Magnitude
+						if distance <= 30 then
+							nearbyHumanoid.Health = 0
+						end
+					end
+				end
+			end
+			
+			if bombUnanchorEnabled then
+				for _, nearbyPart in pairs(workspace:GetPartBoundsInRadius(explosionPos, 30)) do
+					if not Players:GetPlayerFromCharacter(nearbyPart.Parent) then
+						nearbyPart.Anchored = false
+						task.delay(10, function()
+							if nearbyPart and nearbyPart.Parent then
+								nearbyPart:Destroy()
+							end
+						end)
+					end
+				end
+			end
+			
+			if bombModel and bombModel.Parent then
+				bombModel:Destroy()
+			end
+		end
+	end)
+end
+
+local function toggleQTp()
+	if qTpEnabled then
+		qTpEnabled = false
+		
+		if qTpConnection then
+			qTpConnection:Disconnect()
+			qTpConnection = nil
+		end
+	else
+		qTpEnabled = true
+		
+		qTpConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+			if gameProcessed then return end
+			
+			if input.KeyCode == Enum.KeyCode.Q and qTpEnabled then
+				if not player.Character then return end
+				
+				local mouse = player:GetMouse()
+				local startPos = player.Character.Head.Position
+				local targetPos = mouse.Hit.Position
+				local direction = (targetPos - startPos).Unit
+				
+				local bullet = Instance.new("Part")
+				bullet.Size = Vector3.new(0.1, 0.1, 0.1)
+				bullet.Transparency = 1
+				bullet.CanCollide = false
+				bullet.Anchored = true
+				bullet.Parent = workspace
+				bullet.Position = startPos
+				
+				local speed = 2000
+				local distance = (targetPos - startPos).Magnitude
+				local travelTime = distance / speed
+				
+				local raycastParams = RaycastParams.new()
+				raycastParams.FilterDescendantsInstances = {player.Character}
+				raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+				
+				local result = workspace:Raycast(startPos, direction * distance, raycastParams)
+				
+				local finalPos = result and result.Position or targetPos
+				
+				task.wait(travelTime)
+				
+				if bullet then bullet:Destroy() end
+				
+				if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+					player.Character.HumanoidRootPart.CFrame = CFrame.new(finalPos)
+				end
+			end
+		end)
+	end
+end
+
+local function toggleBomb()
+	if bombEnabled then
+		bombEnabled = false
+		
+		if bombConnection then
+			bombConnection:Disconnect()
+			bombConnection = nil
+		end
+	else
+		bombEnabled = true
+		
+		bombConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+			if gameProcessed then return end
+			
+			if input.KeyCode == Enum.KeyCode.E and bombEnabled then
+				if not player.Character then return end
+				
+				local mouse = player:GetMouse()
+				local startPos = player.Character.Head.Position
+				local direction = (mouse.Hit.Position - startPos).Unit
+				
+				local raycastParams = RaycastParams.new()
+				raycastParams.FilterDescendantsInstances = {player.Character}
+				raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+				
+				local result = workspace:Raycast(startPos, direction * 2000, raycastParams)
+				
+				if result then
+					createBomb(result.Position)
+				end
+			end
+		end)
+	end
+end
+
+-- Function to spin player
+local function spinPlayer(targetPlayer, power)
+	if not targetPlayer or not targetPlayer.Character then return end
+	
+	local hrp = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	
+	local key = targetPlayer.UserId
+	
+	if spinPlayers[key] then
+		if spinConnections[key] then
+			spinConnections[key]:Disconnect()
+			spinConnections[key] = nil
+		end
+		if spinPlayers[key].bodyAngularVelocity and spinPlayers[key].bodyAngularVelocity.Parent then
+			spinPlayers[key].bodyAngularVelocity:Destroy()
+		end
+		spinPlayers[key] = nil
+	else
+		local bodyAngularVelocity = Instance.new("BodyAngularVelocity")
+		bodyAngularVelocity.MaxTorque = Vector3.new(0, math.huge, 0)
+		bodyAngularVelocity.AngularVelocity = Vector3.new(0, power, 0)
+		bodyAngularVelocity.Parent = hrp
+		
+		spinPlayers[key] = {
+			bodyAngularVelocity = bodyAngularVelocity,
+			power = power
+		}
+		
+		local connection = RunService.Heartbeat:Connect(function()
+			if not targetPlayer or not targetPlayer.Character or not hrp.Parent then
+				if spinPlayers[key] then
+					if spinPlayers[key].bodyAngularVelocity and spinPlayers[key].bodyAngularVelocity.Parent then
+						spinPlayers[key].bodyAngularVelocity:Destroy()
+					end
+					spinPlayers[key] = nil
+				end
+				if spinConnections[key] then
+					spinConnections[key]:Disconnect()
+					spinConnections[key] = nil
+				end
+			end
+		end)
+		
+		spinConnections[key] = connection
+	end
+end
+
+-- Create content frames lookup table
+local contentFrames = {
+	Visual = visualContent,
+	Players = playersContent,
+	Skybox = skyboxContent,
+	Workspace = workspaceContent,
+	Chat = chatContent,
+	Trolling = trollingContent,
+	Guns = personalContent,
+	["Boss Fight"] = bossFightContent
+}
+
+-- Tab switching function
+local function switchTab(tabName)
+	currentTab = tabName
+	
+	-- Hide all content frames
+	visualContent.Visible = false
+	playersContent.Visible = false
+	skyboxContent.Visible = false
+	workspaceContent.Visible = false
+	chatContent.Visible = false
+	trollingContent.Visible = false
+	personalContent.Visible = false
+	bossFightContent.Visible = false
+	
+	-- Reset all tab colors
+	for _, btn in pairs(tabButtons) do
+		btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	end
+	
+	-- Show selected content and highlight tab
+	if contentFrames[tabName] then
+		contentFrames[tabName].Visible = true
+		tabButtons[tabName].BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+	end
+end
+
+-- TAB BUTTON CONNECTIONS
+for name, btn in pairs(tabButtons) do
+	btn.MouseButton1Click:Connect(function()
+		switchTab(name)
+	end)
+end
+
+-- VISUAL TAB CONNECTIONS
+toggleRainbowColorButton.MouseButton1Click:Connect(function()
+	toggleRainbowColor()
+end)
+
+toggleLightBeamsButton.MouseButton1Click:Connect(function()
+	toggleLightBeams()
+end)
+
+toggleLightBeamOrbitUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(lightBeamOrbitUserTextBox.Text)
+	if targetPlayer then
+		toggleLightBeamOrbit(targetPlayer)
+	end
+end)
+
+toggleLightBeamOrbitOthersButton.MouseButton1Click:Connect(function()
+	local otherPlayers = {}
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			table.insert(otherPlayers, otherPlayer)
+		end
+	end
+	toggleLightBeamOrbitMultiple(otherPlayers)
+end)
+
+toggleLightBeamOrbitAllButton.MouseButton1Click:Connect(function()
+	local allPlayers = {}
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		table.insert(allPlayers, allPlayer)
+	end
+	toggleLightBeamOrbitMultiple(allPlayers)
+end)
+
+toggleTextSpamUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(textSpamUserTextBox.Text)
+	if targetPlayer then
+		toggleTextSpam(targetPlayer)
+	end
+end)
+
+toggleTextSpamOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleTextSpam(otherPlayer)
+		end
+	end
+end)
+
+toggleTextSpamAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleTextSpam(allPlayer)
+	end
+end)
+
+-- SKYBOX TAB CONNECTIONS
+applyColorButton.MouseButton1Click:Connect(function()
+	applySkyboxColor()
+end)
+
+revertSkyButton.MouseButton1Click:Connect(function()
+	revertSky()
+end)
+
+discoSkyButton.MouseButton1Click:Connect(function()
+	discoSky()
+end)
+
+-- WORKSPACE TAB CONNECTIONS
+deleteTerrainButton.MouseButton1Click:Connect(function()
+	deleteTerrain()
+end)
+
+deleteWorkspaceButton.MouseButton1Click:Connect(function()
+	deleteWorkspace()
+end)
+
+-- CHAT TAB CONNECTIONS
+toggleRainbowChatButton.MouseButton1Click:Connect(function()
+	toggleRainbowChat()
+end)
+
+resetChatButton.MouseButton1Click:Connect(function()
+	resetChat()
+end)
+
+-- FORCE FIELD CONNECTIONS
+toggleFFUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(ffUserTextBox.Text)
+	if targetPlayer then
+		toggleForceField(targetPlayer)
+	end
+end)
+
+toggleFFOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleForceField(otherPlayer)
+		end
+	end
+end)
+
+toggleFFAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleForceField(allPlayer)
+	end
+end)
+
+-- GOD MODE CONNECTIONS
+toggleGodModeUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(godModeUserTextBox.Text)
+	if targetPlayer then
+		toggleGodMode(targetPlayer)
+	end
+end)
+
+toggleGodModeOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleGodMode(otherPlayer)
+		end
+	end
+end)
+
+toggleGodModeAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleGodMode(allPlayer)
+	end
+end)
+
+-- BLIND CONNECTIONS
+toggleBlindUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(blindUserTextBox.Text)
+	if targetPlayer then
+		toggleBlind(targetPlayer)
+	end
+end)
+
+toggleBlindOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleBlind(otherPlayer)
+		end
+	end
+end)
+
+toggleBlindAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleBlind(allPlayer)
+	end
+end)
+
+-- LIMB COLOR CONNECTIONS
+changeLimbColorUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(limbColorUserTextBox.Text)
+	if targetPlayer then
+		changeLimbColors(targetPlayer)
+	end
+end)
+
+changeLimbColorOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			changeLimbColors(otherPlayer)
+		end
+	end
+end)
+
+changeLimbColorAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		changeLimbColors(allPlayer)
+	end
+end)
+
+toggleRainbowLimbsButton.MouseButton1Click:Connect(function()
+	rainbowLimbsEnabled = not rainbowLimbsEnabled
+	
+	if not rainbowLimbsEnabled then
+		-- Stop all rainbow limb effects
+		for key, connection in pairs(rainbowLimbsConnections) do
+			connection:Disconnect()
+		end
+		rainbowLimbsConnections = {}
+		rainbowLimbsPlayers = {}
+	end
+end)
+
+-- TROLLING TAB CONNECTIONS
+tripUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(tripUserTextBox.Text)
+	if targetPlayer then
+		tripPlayer(targetPlayer)
+	end
+end)
+
+tripOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			tripPlayer(otherPlayer)
+		end
+	end
+end)
+
+tripAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		tripPlayer(allPlayer)
+	end
+end)
+
+-- TP SPAM CONNECTIONS
+toggleTpSpamUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(tpSpamUserTextBox.Text)
+	if targetPlayer then
+		toggleTpSpam(targetPlayer)
+	end
+end)
+
+toggleTpSpamOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleTpSpam(otherPlayer)
+		end
+	end
+end)
+
+toggleTpSpamAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleTpSpam(allPlayer)
+	end
+end)
+
+-- KILLING CONNECTIONS
+toggleKillAuraButton.MouseButton1Click:Connect(function()
+	toggleKillAura()
+end)
+
+toggleLoopKillUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(loopKillUserTextBox.Text)
+	if targetPlayer then
+		toggleLoopKill(targetPlayer)
+	end
+end)
+
+toggleLoopKillOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleLoopKill(otherPlayer)
+		end
+	end
+end)
+
+-- PLAYERS TAB CONNECTIONS
+toggleSpinUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(spinUserTextBox.Text)
+	local power = math.clamp(tonumber(spinPowerTextBox.Text) or 50, 1, 100)
+	if targetPlayer then
+		spinPlayer(targetPlayer, power)
+	end
+end)
+
+-- PLAYER ORBIT CONNECTIONS
+togglePlayerOrbitUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(playerOrbitTargetTextBox.Text)
+	local orbitingPlayer = findPlayer(playerOrbitUserTextBox.Text)
+	if targetPlayer and orbitingPlayer then
+		togglePlayerOrbit(targetPlayer, orbitingPlayer)
+	end
+end)
+
+togglePlayerOrbitOthersButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(playerOrbitTargetTextBox.Text)
+	if targetPlayer then
+		local playerIndex = 0
+		local totalPlayers = 0
+		
+		-- Count total players first
+		for _, otherPlayer in pairs(Players:GetPlayers()) do
+			if otherPlayer ~= player and otherPlayer ~= targetPlayer then
+				totalPlayers = totalPlayers + 1
+			end
+		end
+		
+		-- Apply orbit with offset
+		for _, otherPlayer in pairs(Players:GetPlayers()) do
+			if otherPlayer ~= player and otherPlayer ~= targetPlayer then
+				local angleOffset = (playerIndex / totalPlayers) * math.pi * 2
+				togglePlayerOrbit(targetPlayer, otherPlayer, angleOffset)
+				playerIndex = playerIndex + 1
+			end
+		end
+	end
+end)
+
+togglePlayerOrbitAllButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(playerOrbitTargetTextBox.Text)
+	if targetPlayer then
+		local playerIndex = 0
+		local totalPlayers = 0
+		
+		-- Count total players first
+		for _, allPlayer in pairs(Players:GetPlayers()) do
+			if allPlayer ~= targetPlayer then
+				totalPlayers = totalPlayers + 1
+			end
+		end
+		
+		-- Apply orbit with offset
+		for _, allPlayer in pairs(Players:GetPlayers()) do
+			if allPlayer ~= targetPlayer then
+				local angleOffset = (playerIndex / totalPlayers) * math.pi * 2
+				togglePlayerOrbit(targetPlayer, allPlayer, angleOffset)
+				playerIndex = playerIndex + 1
+			end
+		end
+	end
+end)
+
+toggleSpinOthersButton.MouseButton1Click:Connect(function()
+	local power = math.clamp(tonumber(spinPowerTextBox.Text) or 50, 1, 100)
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			spinPlayer(otherPlayer, power)
+		end
+	end
+end)
+
+toggleSpinAllButton.MouseButton1Click:Connect(function()
+	local power = math.clamp(tonumber(spinPowerTextBox.Text) or 50, 1, 100)
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		spinPlayer(allPlayer, power)
+	end
+end)
+
+-- HOVER EFFECTS
+local function addHoverEffect(button, hoverColor, normalColor)
+	button.MouseEnter:Connect(function()
+		button.BackgroundColor3 = hoverColor
+	end)
+	button.MouseLeave:Connect(function()
+		button.BackgroundColor3 = normalColor
+	end)
+end
+
+addHoverEffect(toggleRainbowColorButton, Color3.fromRGB(255, 120, 220), Color3.fromRGB(255, 100, 200))
+addHoverEffect(toggleLightBeamsButton, Color3.fromRGB(120, 220, 255), Color3.fromRGB(100, 200, 255))
+addHoverEffect(toggleLightBeamOrbitUserButton, Color3.fromRGB(170, 255, 220), Color3.fromRGB(150, 255, 200))
+addHoverEffect(toggleLightBeamOrbitOthersButton, Color3.fromRGB(255, 170, 220), Color3.fromRGB(255, 150, 200))
+addHoverEffect(toggleLightBeamOrbitAllButton, Color3.fromRGB(220, 170, 255), Color3.fromRGB(200, 150, 255))
+addHoverEffect(toggleTextSpamUserButton, Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 200, 100))
+addHoverEffect(toggleTextSpamOthersButton, Color3.fromRGB(220, 120, 255), Color3.fromRGB(200, 100, 255))
+addHoverEffect(toggleTextSpamAllButton, Color3.fromRGB(120, 255, 220), Color3.fromRGB(100, 255, 200))
+addHoverEffect(toggleSpinUserButton, Color3.fromRGB(255, 170, 120), Color3.fromRGB(255, 150, 100))
+addHoverEffect(toggleSpinOthersButton, Color3.fromRGB(170, 120, 255), Color3.fromRGB(150, 100, 255))
+addHoverEffect(toggleSpinAllButton, Color3.fromRGB(120, 255, 170), Color3.fromRGB(100, 255, 150))
+addHoverEffect(toggleFFUserButton, Color3.fromRGB(120, 220, 255), Color3.fromRGB(100, 200, 255))
+addHoverEffect(toggleFFOthersButton, Color3.fromRGB(170, 170, 255), Color3.fromRGB(150, 150, 255))
+addHoverEffect(toggleFFAllButton, Color3.fromRGB(220, 170, 255), Color3.fromRGB(200, 150, 255))
+addHoverEffect(applyColorButton, Color3.fromRGB(120, 170, 255), Color3.fromRGB(100, 150, 255))
+addHoverEffect(revertSkyButton, Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 100, 100))
+addHoverEffect(discoSkyButton, Color3.fromRGB(255, 170, 220), Color3.fromRGB(255, 150, 200))
+addHoverEffect(deleteTerrainButton, Color3.fromRGB(255, 120, 70), Color3.fromRGB(255, 100, 50))
+addHoverEffect(deleteWorkspaceButton, Color3.fromRGB(220, 70, 70), Color3.fromRGB(200, 50, 50))
+addHoverEffect(toggleRainbowChatButton, Color3.fromRGB(255, 120, 220), Color3.fromRGB(255, 100, 200))
+addHoverEffect(resetChatButton, Color3.fromRGB(120, 220, 255), Color3.fromRGB(100, 200, 255))
+addHoverEffect(toggleGodModeUserButton, Color3.fromRGB(255, 220, 70), Color3.fromRGB(255, 200, 50))
+addHoverEffect(toggleGodModeOthersButton, Color3.fromRGB(220, 170, 255), Color3.fromRGB(200, 150, 255))
+addHoverEffect(toggleGodModeAllButton, Color3.fromRGB(170, 255, 220), Color3.fromRGB(150, 255, 200))
+addHoverEffect(toggleBlindUserButton, Color3.fromRGB(70, 70, 70), Color3.fromRGB(50, 50, 50))
+addHoverEffect(toggleBlindOthersButton, Color3.fromRGB(100, 100, 100), Color3.fromRGB(80, 80, 80))
+addHoverEffect(toggleBlindAllButton, Color3.fromRGB(40, 40, 40), Color3.fromRGB(20, 20, 20))
+addHoverEffect(changeLimbColorUserButton, Color3.fromRGB(255, 170, 220), Color3.fromRGB(255, 150, 200))
+addHoverEffect(changeLimbColorOthersButton, Color3.fromRGB(220, 170, 255), Color3.fromRGB(200, 150, 255))
+addHoverEffect(changeLimbColorAllButton, Color3.fromRGB(170, 220, 255), Color3.fromRGB(150, 200, 255))
+addHoverEffect(toggleRainbowLimbsButton, Color3.fromRGB(255, 120, 255), Color3.fromRGB(255, 100, 255))
+addHoverEffect(togglePlayerOrbitUserButton, Color3.fromRGB(120, 220, 255), Color3.fromRGB(100, 200, 255))
+addHoverEffect(togglePlayerOrbitOthersButton, Color3.fromRGB(255, 170, 120), Color3.fromRGB(255, 150, 100))
+addHoverEffect(togglePlayerOrbitAllButton, Color3.fromRGB(220, 120, 255), Color3.fromRGB(200, 100, 255))
+addHoverEffect(tripUserButton, Color3.fromRGB(255, 170, 70), Color3.fromRGB(255, 150, 50))
+addHoverEffect(tripOthersButton, Color3.fromRGB(220, 120, 220), Color3.fromRGB(200, 100, 200))
+addHoverEffect(tripAllButton, Color3.fromRGB(170, 220, 120), Color3.fromRGB(150, 200, 100))
+addHoverEffect(toggleTpSpamUserButton, Color3.fromRGB(120, 170, 255), Color3.fromRGB(100, 150, 255))
+addHoverEffect(toggleTpSpamOthersButton, Color3.fromRGB(255, 120, 170), Color3.fromRGB(255, 100, 150))
+addHoverEffect(toggleTpSpamAllButton, Color3.fromRGB(170, 255, 120), Color3.fromRGB(150, 255, 100))
+addHoverEffect(toggleKillAuraButton, Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 50, 50))
+addHoverEffect(toggleLoopKillUserButton, Color3.fromRGB(220, 70, 120), Color3.fromRGB(200, 50, 100))
+addHoverEffect(toggleLoopKillOthersButton, Color3.fromRGB(170, 70, 170), Color3.fromRGB(150, 50, 150))
+addHoverEffect(toggleUnanchorGunUserButton, Color3.fromRGB(255, 220, 70), Color3.fromRGB(255, 200, 50))
+addHoverEffect(toggleUnanchorGunOthersButton, Color3.fromRGB(220, 170, 120), Color3.fromRGB(200, 150, 100))
+addHoverEffect(toggleUnanchorGunAllButton, Color3.fromRGB(170, 220, 170), Color3.fromRGB(150, 200, 150))
+addHoverEffect(toggleAutomaticGunUserButton, Color3.fromRGB(255, 200, 70), Color3.fromRGB(255, 180, 50))
+addHoverEffect(toggleAutomaticGunOthersButton, Color3.fromRGB(220, 150, 120), Color3.fromRGB(200, 130, 100))
+addHoverEffect(toggleAutomaticGunAllButton, Color3.fromRGB(170, 200, 170), Color3.fromRGB(150, 180, 150))
+addHoverEffect(toggleRPGUserButton, Color3.fromRGB(240, 200, 70), Color3.fromRGB(220, 180, 50))
+addHoverEffect(toggleRPGOthersButton, Color3.fromRGB(200, 150, 120), Color3.fromRGB(180, 130, 100))
+addHoverEffect(toggleRPGAllButton, Color3.fromRGB(150, 180, 150), Color3.fromRGB(130, 160, 130))
+addHoverEffect(toggleNuclearRPGUserButton, Color3.fromRGB(120, 240, 70), Color3.fromRGB(100, 220, 50))
+addHoverEffect(toggleNuclearRPGOthersButton, Color3.fromRGB(100, 220, 100), Color3.fromRGB(80, 200, 80))
+addHoverEffect(toggleNuclearRPGAllButton, Color3.fromRGB(80, 200, 80), Color3.fromRGB(60, 180, 60))
+addHoverEffect(toggleBossModeButton, Color3.fromRGB(70, 70, 70), Color3.fromRGB(50, 50, 50))
+addHoverEffect(toggleBossClonesButton, Color3.fromRGB(100, 70, 100), Color3.fromRGB(80, 50, 80))
+addHoverEffect(toggleSpearClickButton, Color3.fromRGB(100, 70, 100), Color3.fromRGB(80, 50, 80))
+addHoverEffect(toggleBombButton, Color3.fromRGB(170, 70, 70), Color3.fromRGB(150, 50, 50))
+addHoverEffect(toggleBombUnanchorButton, Color3.fromRGB(120, 60, 60), Color3.fromRGB(100, 40, 40))
+addHoverEffect(toggleQTpButton, Color3.fromRGB(100, 140, 220), Color3.fromRGB(80, 120, 200))
+
+-- PERSONAL TAB CONNECTIONS
+toggleUnanchorGunUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(unanchorGunUserTextBox.Text)
+	if targetPlayer then
+		toggleUnanchorGun(targetPlayer)
+	end
+end)
+
+toggleUnanchorGunOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleUnanchorGun(otherPlayer)
+		end
+	end
+end)
+
+toggleUnanchorGunAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleUnanchorGun(allPlayer)
+	end
+end)
+
+-- AUTOMATIC GUN CONNECTIONS
+toggleAutomaticGunUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(automaticGunUserTextBox.Text)
+	if targetPlayer then
+		toggleAutomaticGun(targetPlayer)
+	end
+end)
+
+toggleAutomaticGunOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleAutomaticGun(otherPlayer)
+		end
+	end
+end)
+
+toggleAutomaticGunAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleAutomaticGun(allPlayer)
+	end
+end)
+
+-- RPG CONNECTIONS
+toggleRPGUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(rpgUserTextBox.Text)
+	if targetPlayer then
+		toggleRPG(targetPlayer)
+	end
+end)
+
+toggleRPGOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleRPG(otherPlayer)
+		end
+	end
+end)
+
+toggleRPGAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleRPG(allPlayer)
+	end
+end)
+
+-- BOSS FIGHT CONNECTIONS
+toggleBossModeButton.MouseButton1Click:Connect(function()
+	toggleBossMode()
+end)
+
+toggleSpearClickButton.MouseButton1Click:Connect(function()
+	toggleSpearClick()
+end)
+
+toggleBombButton.MouseButton1Click:Connect(function()
+	toggleBomb()
+end)
+
+toggleBombUnanchorButton.MouseButton1Click:Connect(function()
+	bombUnanchorEnabled = not bombUnanchorEnabled
+end)
+
+toggleQTpButton.MouseButton1Click:Connect(function()
+	toggleQTp()
+end)
+
+-- NUCLEAR RPG CONNECTIONS
+toggleNuclearRPGUserButton.MouseButton1Click:Connect(function()
+	local targetPlayer = findPlayer(nuclearRPGUserTextBox.Text)
+	if targetPlayer then
+		toggleNuclearRPG(targetPlayer)
+	end
+end)
+
+toggleNuclearRPGOthersButton.MouseButton1Click:Connect(function()
+	for _, otherPlayer in pairs(Players:GetPlayers()) do
+		if otherPlayer ~= player then
+			toggleNuclearRPG(otherPlayer)
+		end
+	end
+end)
+
+toggleNuclearRPGAllButton.MouseButton1Click:Connect(function()
+	for _, allPlayer in pairs(Players:GetPlayers()) do
+		toggleNuclearRPG(allPlayer)
+	end
+end)
+
+-- CLOSE AND MINIMIZE BUTTONS
+closeButton.MouseButton1Click:Connect(function()
+	screenGui:Destroy()
+end)
+
+minimizeButton.MouseButton1Click:Connect(function()
+	isMinimized = not isMinimized
+	local tweenInfo = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	
+	if isMinimized then
+		TweenService:Create(contentFrame, tweenInfo, {Position = UDim2.new(0, 0, 0, -410)}):Play()
+		TweenService:Create(mainFrame, tweenInfo, {Size = UDim2.new(0, 700, 0, 40)}):Play()
+	else
+		TweenService:Create(contentFrame, tweenInfo, {Position = UDim2.new(0, 0, 0, 40)}):Play()
+		TweenService:Create(mainFrame, tweenInfo, {Size = UDim2.new(0, 700, 0, 450)}):Play()
+	end
+end)
+
+-- CHARACTER RESPAWN HANDLER
+player.CharacterAdded:Connect(function()
+	wait(0.5)
+	if screenGui and screenGui.Parent then
+		mainFrame.Position = UDim2.new(0.5, -350, 0.5, -225)
+	end
+end)
+
+-- Ensure GUI is visible
+if screenGui and mainFrame then
+	screenGui.Enabled = true
+	mainFrame.Visible = true
+end
+end)
